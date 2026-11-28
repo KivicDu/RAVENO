@@ -1,0 +1,71 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:raveno/auth/auth_service.dart';
+import 'package:raveno/main.dart';
+import 'package:raveno/screens/login.dart';
+import 'package:raveno/screens/onboarding.dart';
+import 'package:raveno/state/app_state.dart';
+
+Widget _wrap(Widget child, AuthService auth) => AppScope(
+  state: AppState(auth),
+  child: MaterialApp(home: child),
+);
+
+void main() {
+  testWidgets('cold start without a session shows login after the splash', (
+    tester,
+  ) async {
+    await tester.pumpWidget(RavenoApp());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1700));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome back.'), findsOneWidget);
+  });
+
+  testWidgets('login validates email and signs in with valid details', (
+    tester,
+  ) async {
+    final auth = AuthService.inMemory();
+    var signedIn = false;
+    await tester.pumpWidget(
+      _wrap(
+        LoginScreen(auth: auth, onSignedIn: () => signedIn = true),
+        auth,
+      ),
+    );
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'not-an-email');
+    await tester.enterText(fields.at(1), 'password123');
+    await tester.tap(find.text('Enter RAVENO'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Enter a valid email address.'), findsOneWidget);
+    expect(signedIn, isFalse);
+
+    await tester.enterText(fields.at(0), 'alex@example.com');
+    await tester.tap(find.text('Enter RAVENO'));
+    await tester.pumpAndSettle();
+
+    expect(signedIn, isTrue);
+    expect(auth.isSignedIn, isTrue);
+  });
+
+  testWidgets('skip persists onboarding flag and enters the shell', (
+    tester,
+  ) async {
+    final auth = AuthService.inMemory();
+    // The mock sign-in waits 600ms; advance fake time before awaiting it.
+    final signIn = auth.signIn('alex@example.com', 'password123');
+    await tester.pump(const Duration(milliseconds: 600));
+    await signIn;
+    await tester.pumpWidget(_wrap(const OnboardingScreen(), auth));
+
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+
+    expect(auth.hasSeenOnboarding, isTrue);
+    expect(find.text('Home'), findsOneWidget);
+  });
+}

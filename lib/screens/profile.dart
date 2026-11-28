@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/raveno_theme.dart';
 import '../widgets/common.dart';
 import 'forms.dart';
+import 'login.dart';
 import 'shell.dart';
 import 'society.dart';
 
@@ -34,7 +35,7 @@ class ProfileScreen extends StatelessWidget {
                 Text('Welcome to RAVENO', style: RavenoText.title),
                 const SizedBox(height: Gap.l),
                 Text(
-                  'Browse privately. Share contact details only when you choose to enquire.',
+                  'Your private account. Your interests and conversations remain yours.',
                   style: RavenoText.body,
                 ),
               ],
@@ -71,6 +72,14 @@ class ProfileScreen extends StatelessWidget {
               context,
               const EnquiryFormScreen(kind: FormKind.enquiry),
             ),
+          ),
+        ),
+        const SizedBox(height: Gap.xxl),
+        Gutter(
+          child: ChevronRow(
+            title: 'Sign out',
+            subtitle: 'Leave your private account',
+            onTap: () => signOutAndGoToLogin(context),
           ),
         ),
       ],

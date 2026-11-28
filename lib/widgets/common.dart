@@ -7,6 +7,21 @@ void openScreen(BuildContext context, Widget screen) {
   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
 }
 
+/// Replaces the current route, leaving no way back to the previous gate.
+void replaceScreen(BuildContext context, Widget screen) {
+  Navigator.of(context).pushReplacement(
+    MaterialPageRoute<void>(builder: (_) => screen),
+  );
+}
+
+/// Clears the whole stack — used after sign out.
+void resetToScreen(BuildContext context, Widget screen) {
+  Navigator.of(context).pushAndRemoveUntil(
+    MaterialPageRoute<void>(builder: (_) => screen),
+    (route) => false,
+  );
+}
+
 const _radius = BorderRadius.all(Radius.circular(2));
 
 /// Gold primary action, 52 points high.

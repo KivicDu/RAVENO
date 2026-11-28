@@ -7,7 +7,7 @@ import 'package:raveno/theme/raveno_theme.dart';
 
 void main() {
   testWidgets('home screen shows the wordmark', (tester) async {
-    await tester.pumpWidget(const RavenoApp());
+    await tester.pumpWidget(RavenoApp());
     expect(find.text('RAVENO'), findsOneWidget);
   });
 

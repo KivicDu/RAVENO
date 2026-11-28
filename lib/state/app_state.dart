@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../auth/auth_service.dart';
 import '../data/vehicle.dart';
 
 class Filters {
@@ -16,22 +17,35 @@ class Filters {
   final int? maxKm;
 
   bool matches(Vehicle v) {
-    if (category != 'All vehicles' && !v.categories.contains(category))
+    if (category != 'All vehicles' && !v.categories.contains(category)) {
       return false;
-    if (marque != null && v.marque != marque) return false;
-    if (year != null && v.year != year) return false;
+    }
+    if (marque != null && v.marque != marque) {
+      return false;
+    }
+    if (year != null && v.year != year) {
+      return false;
+    }
     // A vehicle with unknown mileage cannot be claimed to be under a limit.
     final limit = maxKm;
     if (limit != null) {
       final km = v.mileageKm;
-      if (km == null || km > limit) return false;
+      if (km == null || km > limit) {
+        return false;
+      }
     }
     return true;
   }
 }
 
-/// In-memory app state. Nothing is persisted or sent to a server yet.
+/// Vehicle state is in-memory; only the auth token and onboarding flag are
+/// persisted. Nothing is sent to a server yet.
 class AppState extends ChangeNotifier {
+  AppState([AuthService? auth]) : auth = auth ?? AuthService.inMemory();
+
+  /// Shared authentication boundary (mock now, backend later).
+  final AuthService auth;
+
   /// Selected bottom navigation tab.
   int tab = 0;
 
