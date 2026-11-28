@@ -121,6 +121,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(auth.hasSeenOnboarding, isFalse);
-    expect(find.text('01 / WHAT WE ARE'), findsOneWidget);
+    expect(find.text('WHAT WE ARE'), findsOneWidget);
   });
 }

@@ -18,19 +18,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// Three chapters of the RAVENO story, not three car listings.
   static const slides = [
     (
-      eyebrow: '01 / WHAT WE ARE',
+      eyebrow: 'WHAT WE ARE',
       title: 'A private automotive society.',
       body: 'RAVENO is not a marketplace. We connect people with exceptional automobiles.',
       caption: 'PRIVATE AUTOMOTIVE SOCIETY',
     ),
     (
-      eyebrow: '02 / WHAT WE DO',
+      eyebrow: 'WHAT WE DO',
       title: 'Curated. Verified. Discreet.',
       body: 'Every automobile is selected for desirability, authenticity, provenance and condition.',
       caption: 'QUALITY OVER QUANTITY',
     ),
     (
-      eyebrow: '03 / THE STORY',
+      eyebrow: 'THE STORY',
       title: 'FOR THOSE WHO KNOW.',
       body: 'Where performance meets heritage, and extraordinary automobiles find their rightful owners.',
       caption: 'A PRIVATE WORLD OF EXCEPTIONAL AUTOMOBILES',
@@ -224,28 +224,47 @@ class _SubmergedPhotograph extends StatelessWidget {
 
   final int page;
 
+  static const parts = 3;
+
   @override
   Widget build(BuildContext context) {
-    return ClipRect(
-      child: AnimatedSlide(
-        offset: Offset(-page * 0.16, 0),
-        duration: const Duration(milliseconds: 900),
-        curve: Curves.easeOut,
-        child: Transform.scale(
-          scale: 1.8,
-          child: Opacity(
-            opacity: 0.7,
-            child: ImageFiltered(
-              imageFilter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-              child: Image.asset(
-                'assets/images/ferrari_exterior.jpg',
-                fit: BoxFit.cover,
-                semanticLabel: 'An exceptional automobile',
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // The source image is 16:9. Lay it out at its natural ratio as one
+        // wide strip, then show exactly one third per slide — no zoom, no crop.
+        final byWidth = constraints.maxWidth * parts;
+        final byHeight = constraints.maxHeight * 16 / 9;
+        final bandWidth = byWidth > byHeight ? byHeight : byWidth;
+        final bandHeight = bandWidth * 9 / 16;
+        final windowWidth = bandWidth / parts;
+
+        return Center(
+          child: SizedBox(
+            width: windowWidth,
+            height: bandHeight,
+            child: ClipRect(
+              child: AnimatedSlide(
+                offset: Offset(-page / parts, 0),
+                duration: const Duration(milliseconds: 900),
+                curve: Curves.easeOut,
+                child: Opacity(
+                  opacity: 0.7,
+                  child: ImageFiltered(
+                    imageFilter: ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+                    child: Image.asset(
+                      'assets/images/on_boarding-bg.jpg',
+                      width: bandWidth,
+                      height: bandHeight,
+                      fit: BoxFit.cover,
+                      semanticLabel: 'An exceptional automobile',
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
