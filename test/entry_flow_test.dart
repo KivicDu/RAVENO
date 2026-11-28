@@ -38,6 +38,12 @@ void main() {
       ),
     );
 
+    expect(find.text('R'), findsOneWidget);
+    expect(
+      find.text('Prototype only · credentials are accepted locally'),
+      findsNothing,
+    );
+
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), 'not-an-email');
     await tester.enterText(fields.at(1), 'password123');
@@ -49,6 +55,7 @@ void main() {
 
     await tester.enterText(fields.at(0), 'alex@example.com');
     await tester.tap(find.text('Enter RAVENO'));
+    await tester.pump(const Duration(milliseconds: 600));
     await tester.pumpAndSettle();
 
     expect(signedIn, isTrue);

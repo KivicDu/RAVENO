@@ -6,6 +6,9 @@ import '../theme/raveno_theme.dart';
 import '../widgets/common.dart';
 import 'shell.dart';
 
+const _warmIvory = Color(0xFFEADFCB);
+const _bronze = Color(0xFFC8B28B);
+
 class LoginScreen extends StatefulWidget {
   const LoginScreen({
     super.key,
@@ -49,8 +52,40 @@ class _LoginScreenState extends State<LoginScreen> {
         : 'Enter a valid email address.';
   }
 
+  InputDecoration _fieldDecoration(String label) => InputDecoration(
+    labelText: label,
+    filled: false,
+    contentPadding: const EdgeInsets.symmetric(vertical: Gap.m),
+    labelStyle: RavenoText.caption.copyWith(
+      color: _warmIvory.withValues(alpha: 0.55),
+    ),
+    floatingLabelStyle: const TextStyle(color: _bronze, fontSize: 13),
+    hintStyle: RavenoText.caption.copyWith(
+      color: _warmIvory.withValues(alpha: 0.3),
+    ),
+    errorStyle: RavenoText.caption.copyWith(color: RavenoColors.error),
+    enabledBorder: UnderlineInputBorder(
+      borderSide: BorderSide(color: _bronze.withValues(alpha: 0.28)),
+    ),
+    focusedBorder: const UnderlineInputBorder(
+      borderSide: BorderSide(color: _bronze),
+    ),
+    errorBorder: const UnderlineInputBorder(
+      borderSide: BorderSide(color: RavenoColors.error),
+    ),
+    focusedErrorBorder: const UnderlineInputBorder(
+      borderSide: BorderSide(color: RavenoColors.error),
+    ),
+  );
+
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    // Validate ourselves so the message uses the reserved slot instead of
+    // pushing the entry point down the screen.
+    final problem = _validEmail(_email.text) ?? _required(_password.text);
+    if (problem != null) {
+      setState(() => _error = problem);
+      return;
+    }
     setState(() {
       _loading = true;
       _error = null;
@@ -70,78 +105,238 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(
-              Gap.gutter,
-              Gap.xxxl,
-              Gap.gutter,
-              Gap.xl,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFF0B0E10),
+                  Color(0xFF15110D),
+                  Color(0xFF08090A),
+                ],
+              ),
             ),
-            children: [
-              Text('RAVENO', style: RavenoText.wordmark),
-              const SizedBox(height: Gap.xxl),
-              Text('PRIVATE ACCESS', style: RavenoText.eyebrow),
-              const SizedBox(height: Gap.m),
-              Text('Welcome back.', style: RavenoText.headline),
-              const SizedBox(height: Gap.m),
-              Text(
-                'Sign in to continue to your private collection.',
-                style: RavenoText.body,
+          ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(0, -0.15),
+                radius: 0.75,
+                colors: [_bronze.withValues(alpha: 0.08), Color(0x00000000)],
               ),
-              const SizedBox(height: Gap.xxxl),
-              TextFormField(
-                controller: _email,
-                validator: _validEmail,
-                keyboardType: TextInputType.emailAddress,
-                autofillHints: const [AutofillHints.email],
-                decoration: const InputDecoration(
-                  labelText: 'Email address',
-                  hintText: 'alex@example.com',
-                ),
-              ),
-              const SizedBox(height: Gap.l),
-              TextFormField(
-                controller: _password,
-                validator: _required,
-                obscureText: _obscure,
-                autofillHints: const [AutofillHints.password],
-                decoration: InputDecoration(
-                  labelText: 'Password',
-                  hintText: 'At least 8 characters',
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _obscure ? Icons.visibility_off : Icons.visibility,
+            ),
+          ),
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final tight = constraints.maxHeight < 700;
+                final breath = (constraints.maxHeight * (tight ? 0.045 : 0.07))
+                    .clamp(12.0, 56.0)
+                    .toDouble();
+                return SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        Gap.gutter,
+                        Gap.xxxl,
+                        Gap.gutter,
+                        Gap.xl,
+                      ),
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              'RAVENO',
+                              style: RavenoText.wordmark.copyWith(
+                                fontSize: 15,
+                                letterSpacing: 4,
+                                color: _warmIvory.withValues(alpha: 0.75),
+                              ),
+                            ),
+                            SizedBox(height: breath),
+                            Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _Monogram(
+                                    dimension: tight ? 132 : 220,
+                                  ),
+                                  const SizedBox(height: Gap.l),
+                                  Text(
+                                    'FOR THOSE WHO KNOW.',
+                                    style: RavenoText.eyebrow.copyWith(
+                                      fontSize: 10,
+                                      letterSpacing: 3,
+                                      color: _warmIvory.withValues(alpha: 0.45),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            SizedBox(height: breath),
+                            Text(
+                              'Welcome back.',
+                              style: RavenoText.display.copyWith(
+                                fontSize: 32,
+                                color: _warmIvory,
+                              ),
+                            ),
+                            const SizedBox(height: Gap.s),
+                            Text(
+                              'Your world, exactly as you left it.',
+                              style: RavenoText.body.copyWith(
+                                color: _warmIvory.withValues(alpha: 0.65),
+                              ),
+                            ),
+                            SizedBox(
+                              height: tight ? Gap.xl : Gap.xxxl,
+                            ),
+                            TextFormField(
+                              controller: _email,
+                              keyboardType: TextInputType.emailAddress,
+                              onChanged: (_) =>
+                                  setState(() => _error = null),
+                              decoration: _fieldDecoration('Email address'),
+                            ),
+                            const SizedBox(height: Gap.xl),
+                            TextFormField(
+                              controller: _password,
+                              obscureText: _obscure,
+                              onChanged: (_) =>
+                                  setState(() => _error = null),
+                              decoration: _fieldDecoration('Password').copyWith(
+                                suffixIcon: Semantics(
+                                  button: true,
+                                  label: _obscure
+                                      ? 'Show password'
+                                      : 'Hide password',
+                                  onTap: () =>
+                                      setState(() => _obscure = !_obscure),
+                                  child: GestureDetector(
+                                    onTap: () =>
+                                        setState(() => _obscure = !_obscure),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: Gap.s,
+                                        vertical: Gap.m,
+                                      ),
+                                      child: Text(
+                                        _obscure ? 'show' : 'hide',
+                                        style: RavenoText.caption.copyWith(
+                                          fontSize: 11,
+                                          color: _bronze.withValues(alpha: 0.8),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            // Reserved so a validation message never pushes
+                            // the entry point off a short screen.
+                            const SizedBox(height: Gap.s),
+                            SizedBox(
+                              height: 18,
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: _error == null
+                                    ? const SizedBox.shrink()
+                                    : Text(
+                                        _error!,
+                                        style: RavenoText.caption.copyWith(
+                                          color: RavenoColors.error,
+                                        ),
+                                      ),
+                              ),
+                            ),
+                            SizedBox(
+                              height: tight ? Gap.xl : Gap.xxxl,
+                            ),
+                            Semantics(
+                              button: true,
+                              enabled: !_loading,
+                              onTap: _loading ? null : _submit,
+                              child: GestureDetector(
+                                onTap: _loading ? null : _submit,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: Gap.m,
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        _loading
+                                            ? 'Signing in…'
+                                            : 'Enter RAVENO',
+                                        style: RavenoText.label.copyWith(
+                                          color: _loading
+                                              ? _warmIvory.withValues(alpha: 0.4)
+                                              : _bronze,
+                                          letterSpacing: 1.2,
+                                        ),
+                                      ),
+                                      if (!_loading)
+                                        Text(
+                                          '  →',
+                                          style: TextStyle(
+                                            color: _bronze,
+                                            fontSize: 16,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                    tooltip: _obscure ? 'Show password' : 'Hide password',
-                    onPressed: () => setState(() => _obscure = !_obscure),
                   ),
-                ),
-              ),
-              if (_error != null) ...[
-                const SizedBox(height: Gap.m),
-                Text(
-                  _error!,
-                  style: RavenoText.caption.copyWith(
-                    color: RavenoColors.error,
-                  ),
-                ),
-              ],
-              const SizedBox(height: Gap.xl),
-              PrimaryButton(
-                _loading ? 'Signing in…' : 'Enter RAVENO',
-                onPressed: _loading ? null : _submit,
-              ),
-              const SizedBox(height: Gap.l),
-              Center(
-                child: Text(
-                  'Prototype only · credentials are accepted locally',
-                  style: RavenoText.caption,
-                ),
-              ),
-            ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The mark alone is the identity here — no car icon, no badge, no frame.
+class _Monogram extends StatelessWidget {
+  const _Monogram({required this.dimension});
+
+  final double dimension;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(
+          colors: [Color(0x1FC8B28B), Color(0x00000000)],
+        ),
+      ),
+      child: SizedBox.square(
+        dimension: dimension,
+        child: Center(
+          child: Text(
+            'R',
+            style: TextStyle(
+              fontFamily: 'Cormorant',
+              fontSize: dimension * 0.68,
+              height: 1,
+              color: _bronze.withValues(alpha: 0.82),
+            ),
           ),
         ),
       ),
