@@ -1,0 +1,115 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:raveno/data/vehicle.dart';
+import 'package:raveno/main.dart';
+import 'package:raveno/screens/reservation.dart';
+import 'package:raveno/theme/raveno_theme.dart';
+
+void main() {
+  testWidgets('home screen shows the wordmark', (tester) async {
+    await tester.pumpWidget(const RavenoApp());
+    expect(find.text('RAVENO'), findsOneWidget);
+  });
+
+  testWidgets('reservation distinguishes a hold from a purchase deposit', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildRavenoTheme(),
+        home: const ReserveScreen(vehicle: porsche),
+      ),
+    );
+
+    expect(find.text('Hold while you decide'), findsOneWidget);
+    expect(find.text('30% of the agreed vehicle price'), findsOneWidget);
+    expect(find.textContaining('held for 15 days'), findsOneWidget);
+    expect(find.text('Confirm your purchase'), findsOneWidget);
+    expect(find.text('50–70% of the agreed vehicle price'), findsOneWidget);
+    expect(
+      find.textContaining('decided to proceed with a purchase'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('appointment choice leads to the selected hold payment step', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildRavenoTheme(),
+        home: const ReserveScreen(vehicle: porsche),
+      ),
+    );
+
+    await tester.tap(find.text('Choose a Viewing Time'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('PRIVATE VIEWING'), findsOneWidget);
+    expect(find.text('DEPOSIT STEP COMPLETE · EXAMPLE'), findsNothing);
+    expect(
+      find.text(
+        'Showroom details will be shared after your viewing is confirmed.',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.scrollUntilVisible(
+      find.byType(TextField),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.enterText(find.byType(TextField), 'client@example.com');
+    await tester.tap(find.text('Continue to Deposit Options'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Hold while I decide'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('How would you like to proceed?'), findsOneWidget);
+    expect(find.text('30% of the agreed vehicle price'), findsOneWidget);
+    await tester.tap(find.text('Hold while I decide'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue to Payment'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('VEHICLE HOLD'), findsOneWidget);
+    expect(find.text('30% of the agreed vehicle price'), findsOneWidget);
+    expect(find.textContaining('15-day vehicle hold'), findsOneWidget);
+    expect(find.text('Wed 2 December 2026 · 10:00'), findsOneWidget);
+    expect(find.text('Continue to Secure Payment'), findsOneWidget);
+    expect(find.textContaining('payment is not available yet'), findsOneWidget);
+  });
+
+  testWidgets('purchase deposit option keeps its separate terms', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildRavenoTheme(),
+        home: const DepositChoiceScreen(
+          vehicle: porsche,
+          requestedDate: 'Wed 2 December 2026',
+          requestedTime: '10:00',
+        ),
+      ),
+    );
+
+    await tester.scrollUntilVisible(
+      find.text('I have decided to buy'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.text('I have decided to buy'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue to Payment'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('PURCHASE DEPOSIT'), findsOneWidget);
+    expect(find.text('50–70% of the agreed vehicle price'), findsOneWidget);
+    expect(find.textContaining('exact percentage is defined'), findsOneWidget);
+    expect(find.text('VEHICLE HOLD'), findsNothing);
+  });
+}

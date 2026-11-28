@@ -1,0 +1,82 @@
+import 'package:flutter/widgets.dart';
+
+import '../data/vehicle.dart';
+
+class Filters {
+  const Filters({
+    this.category = 'All vehicles',
+    this.marque,
+    this.year,
+    this.maxKm,
+  });
+
+  final String category;
+  final String? marque;
+  final int? year;
+  final int? maxKm;
+
+  bool matches(Vehicle v) {
+    if (category != 'All vehicles' && !v.categories.contains(category))
+      return false;
+    if (marque != null && v.marque != marque) return false;
+    if (year != null && v.year != year) return false;
+    // A vehicle with unknown mileage cannot be claimed to be under a limit.
+    final limit = maxKm;
+    if (limit != null) {
+      final km = v.mileageKm;
+      if (km == null || km > limit) return false;
+    }
+    return true;
+  }
+}
+
+/// In-memory app state. Nothing is persisted or sent to a server yet.
+class AppState extends ChangeNotifier {
+  /// Selected bottom navigation tab.
+  int tab = 0;
+
+  final Set<String> _saved = {};
+
+  /// Selected option index for each configurator group.
+  final List<int> configuration = [0, 0, 0, 0];
+
+  Filters filters = const Filters();
+
+  List<Vehicle> get savedVehicles =>
+      vehicles.where((v) => _saved.contains(v.id)).toList();
+
+  bool isSaved(Vehicle v) => _saved.contains(v.id);
+
+  void toggleSaved(Vehicle v) {
+    if (!_saved.remove(v.id)) _saved.add(v.id);
+    notifyListeners();
+  }
+
+  void selectTab(int index) {
+    tab = index;
+    notifyListeners();
+  }
+
+  void applyFilters(Filters value) {
+    filters = value;
+    notifyListeners();
+  }
+
+  void selectOption(int group, int option) {
+    configuration[group] = option;
+    notifyListeners();
+  }
+}
+
+/// Gives the widget tree access to [AppState] and rebuilds on change.
+class AppScope extends InheritedNotifier<AppState> {
+  const AppScope({super.key, required AppState state, required super.child})
+    : super(notifier: state);
+
+  static AppState of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
+
+  /// Use inside callbacks, where no rebuild dependency is needed.
+  static AppState read(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<AppScope>()!.notifier!;
+}
