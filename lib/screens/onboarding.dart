@@ -7,6 +7,11 @@ import '../theme/raveno_theme.dart';
 import '../widgets/common.dart';
 import 'shell.dart';
 
+/// Warm tones borrowed from the brand's champagne/bronze palette, used to
+/// keep the introduction from reading as a flat black template.
+const _warmIvory = Color(0xFFEADFCB);
+const _bronze = Color(0xFFC8B28B);
+
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -15,25 +20,23 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
-  /// Three chapters of the RAVENO story, not three car listings.
+  /// One story, told in three sentences. The recurring adverb is the only
+  /// device carried across all three pages — no labels, rules or counters.
   static const slides = [
     (
-      eyebrow: 'WHAT WE ARE',
-      title: 'A private automotive society.',
-      body: 'RAVENO is not a marketplace. We connect people with exceptional automobiles.',
-      caption: 'PRIVATE AUTOMOTIVE SOCIETY',
+      adverb: 'Deliberately.',
+      title: 'A private society, not a marketplace.',
+      body: 'RAVENO brings together people for whom an automobile is never simply a way to get from one place to another.',
     ),
     (
-      eyebrow: 'WHAT WE DO',
-      title: 'Curated. Verified. Discreet.',
-      body: 'Every automobile is selected for desirability, authenticity, provenance and condition.',
-      caption: 'QUALITY OVER QUANTITY',
+      adverb: 'Carefully.',
+      title: 'Every car has a history. We know it.',
+      body: 'Provenance verified, condition assessed, character understood. Nothing reaches the collection without reason.',
     ),
     (
-      eyebrow: 'THE STORY',
+      adverb: 'Quietly.',
       title: 'FOR THOSE WHO KNOW.',
-      body: 'Where performance meets heritage, and extraordinary automobiles find their rightful owners.',
-      caption: 'A PRIVATE WORLD OF EXCEPTIONAL AUTOMOBILES',
+      body: 'A private world of exceptional automobiles — and the people who belong with them.',
     ),
   ];
 
@@ -52,165 +55,186 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     replaceScreen(context, const Shell());
   }
 
-  void _next() {
-    if (_page < slides.length - 1) {
-      _controller.nextPage(
-        duration: const Duration(milliseconds: 600),
-        curve: Curves.easeOut,
-      );
-    } else {
-      _finish();
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // One photograph, blurred and sunk into the background. Each page
-          // reveals a different part of it as the image glides sideways.
+          // One 16:9 frame, drifting from its left third to its right third.
           _SubmergedPhotograph(page: _page),
+          // Midnight falls only where the words sit; the top stays photographic.
           const DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  Color(0xCC0B0E10),
-                  Color(0xA60B0E10),
-                  Color(0xF20B0E10),
+                  Color(0x660B0E10),
+                  Color(0x8F0D0B09),
+                  Color(0xF20A0908),
                 ],
-                stops: [0.0, 0.45, 1.0],
+                stops: [0.0, 0.42, 1.0],
+              ),
+            ),
+          ),
+          // A low, warm light keeps the palette human rather than monochrome.
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(-0.55, -0.35),
+                radius: 0.85,
+                colors: [Color(0x1FC8B28B), Color(0x00000000)],
               ),
             ),
           ),
           SafeArea(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: Stack(
+              fit: StackFit.expand,
               children: [
-                SizedBox(
-                  height: 56,
-                  child: Stack(
-                    children: [
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: Gap.gutter),
-                          child: Text(
-                            'RAVENO',
-                            style: RavenoText.wordmark.copyWith(
-                              fontSize: 16,
-                              letterSpacing: 4,
-                            ),
-                          ),
-                        ),
+                PageView(
+                  controller: _controller,
+                  onPageChanged: (page) => setState(() => _page = page),
+                  children: [
+                    for (final entry in slides.asMap().entries)
+                      _Chapter(
+                        chapter: entry.value,
+                        isLast: entry.key == slides.length - 1,
+                        onEnter: _finish,
                       ),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: Padding(
-                          padding: const EdgeInsets.only(right: Gap.gutter - 8),
-                          child: LinkButton('Skip', onPressed: _finish),
-                        ),
-                      ),
-                    ],
-                  ),
+                  ],
                 ),
-                Expanded(
-                  child: PageView(
-                    controller: _controller,
-                    onPageChanged: (page) => setState(() => _page = page),
-                    children: [
-                      for (final slide in slides)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: Gap.gutter,
+                Align(
+                  alignment: Alignment.topCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      Gap.gutter,
+                      Gap.m,
+                      Gap.gutter,
+                      0,
+                    ),
+                    child: Row(
+                      children: [
+                        Text(
+                          'RAVENO',
+                          style: RavenoText.wordmark.copyWith(
+                            fontSize: 15,
+                            letterSpacing: 4,
+                            color: _warmIvory.withValues(alpha: 0.75),
                           ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                slide.eyebrow,
-                                style: RavenoText.eyebrow.copyWith(
-                                  fontSize: 10,
-                                  letterSpacing: 2.5,
-                                ),
+                        ),
+                        const Spacer(),
+                        // Plain text, deliberately not a Material button:
+                        // no ripple, no hover state, no visible frame.
+                        Semantics(
+                          button: true,
+                          label: 'Skip introduction',
+                          onTap: _finish,
+                          child: GestureDetector(
+                            onTap: _finish,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: Gap.s,
+                                vertical: Gap.s,
                               ),
-                              const SizedBox(height: Gap.l),
-                              Container(
-                                width: 64,
-                                height: 1,
-                                color: RavenoColors.gold,
-                              ),
-                              const SizedBox(height: Gap.l),
-                              Text(slide.title, style: RavenoText.display),
-                              const SizedBox(height: Gap.l),
-                              Text(
-                                slide.body,
+                              child: Text(
+                                'Skip',
                                 style: RavenoText.body.copyWith(
-                                  color: RavenoColors.ivory.withValues(
-                                    alpha: 0.8,
-                                  ),
+                                  fontSize: 13,
+                                  color: _warmIvory.withValues(alpha: 0.65),
                                 ),
                               ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    Gap.gutter,
-                    Gap.m,
-                    Gap.gutter,
-                    Gap.xl,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        slides[_page].caption,
-                        style: RavenoText.caption.copyWith(
-                          fontSize: 9,
-                          letterSpacing: 2,
-                        ),
-                      ),
-                      const SizedBox(height: Gap.l),
-                      Row(
-                        children: [
-                          for (var i = 0; i < slides.length; i++)
-                            Container(
-                              width: i == _page ? 24 : 6,
-                              height: 2,
-                              margin: const EdgeInsets.symmetric(
-                                horizontal: Gap.xs,
-                              ),
-                              color: i == _page
-                                  ? RavenoColors.gold
-                                  : RavenoColors.line,
                             ),
-                          const Spacer(),
-                          Text(
-                            '0${_page + 1} / 0${slides.length}',
-                            style: RavenoText.caption.copyWith(fontSize: 11),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: Gap.xl),
-                      PrimaryButton(
-                        _page == slides.length - 1
-                            ? 'Enter RAVENO'
-                            : 'Continue',
-                        onPressed: _next,
-                      ),
-                    ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+typedef _ChapterData = ({
+  String adverb,
+  String title,
+  String body,
+});
+
+/// The same editorial structure on every page; only the photograph and the
+/// sentence change. Text sits low so the image above has room to breathe.
+class _Chapter extends StatelessWidget {
+  const _Chapter({
+    required this.chapter,
+    required this.isLast,
+    required this.onEnter,
+  });
+
+  final _ChapterData chapter;
+  final bool isLast;
+  final VoidCallback onEnter;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Gap.gutter,
+        0,
+        Gap.gutter,
+        Gap.xxl,
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.end,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            chapter.adverb,
+            style: TextStyle(
+              fontFamily: 'Cormorant',
+              fontSize: 19,
+              color: _bronze,
+              letterSpacing: 1.2,
+            ),
+          ),
+          const SizedBox(height: Gap.m),
+          Text(
+            chapter.title,
+            style: RavenoText.display.copyWith(
+              fontSize: 34,
+              height: 1.08,
+              color: _warmIvory,
+            ),
+          ),
+          const SizedBox(height: Gap.l),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: Text(
+              chapter.body,
+              style: RavenoText.body.copyWith(
+                fontSize: 14,
+                height: 1.55,
+                color: _warmIvory.withValues(alpha: 0.72),
+              ),
+            ),
+          ),
+          const SizedBox(height: Gap.xxl),
+          Align(
+            alignment: Alignment.centerRight,
+            child: isLast
+                ? PrimaryButton('Enter RAVENO', onPressed: onEnter)
+                : Text(
+                    'swipe →',
+                    style: RavenoText.caption.copyWith(
+                      fontSize: 12,
+                      color: _warmIvory.withValues(alpha: 0.45),
+                      letterSpacing: 1,
+                    ),
+                  ),
           ),
         ],
       ),
@@ -270,9 +294,9 @@ class _SubmergedPhotographState extends State<_SubmergedPhotograph>
         final alignment = Alignment.lerp(_from, _to, _controller.value)!;
         return SizedBox.expand(
           child: Opacity(
-            opacity: 0.7,
+            opacity: 0.78,
             child: ImageFiltered(
-              imageFilter: ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+              imageFilter: ui.ImageFilter.blur(sigmaX: 5.5, sigmaY: 5.5),
               child: Image.asset(
                 'assets/images/on_boarding-bg.jpg',
                 fit: BoxFit.cover,

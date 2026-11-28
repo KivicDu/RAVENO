@@ -121,7 +121,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(auth.hasSeenOnboarding, isFalse);
-    expect(find.text('WHAT WE ARE'), findsOneWidget);
+    expect(find.text('A private society, not a marketplace.'), findsOneWidget);
   });
 
   testWidgets('background glides from left to centre across slides', (
@@ -138,10 +138,34 @@ void main() {
       Alignment(-1, 0),
     );
 
-    await tester.tap(find.text('Continue'));
+    // No AI-style chrome: no counter, no dots, no Continue on early slides.
+    expect(find.text('01 / 03'), findsNothing);
+    expect(find.text('Continue'), findsNothing);
+    final page = tester.getRect(find.byType(PageView));
+    final skip = tester.getRect(find.text('Skip'));
+    expect(skip.center.dx, greaterThan(page.center.dx));
+    expect(skip.center.dy, lessThan(page.top + 100));
+
+    await tester.fling(
+      find.byType(PageView),
+      const Offset(-400, 0),
+      1000,
+    );
     await tester.pump(const Duration(milliseconds: 1500));
     await tester.pumpAndSettle();
 
     expect(tester.widget<Image>(find.byType(Image)).alignment, Alignment(0, 0));
+    expect(find.text('Enter RAVENO'), findsNothing);
+
+    await tester.fling(
+      find.byType(PageView),
+      const Offset(-400, 0),
+      1000,
+    );
+    await tester.pump(const Duration(milliseconds: 1500));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<Image>(find.byType(Image)).alignment, Alignment(1, 0));
+    expect(find.text('Enter RAVENO'), findsOneWidget);
   });
 }
