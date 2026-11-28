@@ -4,6 +4,7 @@ import 'package:raveno/auth/auth_service.dart';
 import 'package:raveno/main.dart';
 import 'package:raveno/screens/login.dart';
 import 'package:raveno/screens/onboarding.dart';
+import 'package:raveno/screens/splash.dart';
 import 'package:raveno/state/app_state.dart';
 
 Widget _wrap(Widget child, AuthService auth) => AppScope(
@@ -17,7 +18,8 @@ void main() {
   ) async {
     await tester.pumpWidget(RavenoApp());
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 1700));
+    expect(find.text('FOR THOSE WHO KNOW.'), findsOneWidget);
+    await tester.pump(splashDuration);
     await tester.pumpAndSettle();
 
     expect(find.text('Welcome back.'), findsOneWidget);
