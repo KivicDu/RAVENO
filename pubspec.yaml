@@ -11,6 +11,7 @@ dependencies:
     sdk: flutter
   material_ui: ^1.1.0
   shared_preferences: ^2.5.6
+  video_player: ^2.14.1
 
 dev_dependencies:
   flutter_lints: ^6.0.0
@@ -22,6 +23,34 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/videos/
+    - assets/logos/Boutique/Apollo Automobil/apollo-logo-2016.png
+    - assets/logos/Boutique/Czinger/czinger-logo-2019.png
+    - assets/logos/Boutique/De Tomaso/de-tomaso-logo-2022.png
+    - assets/logos/Boutique/Hennessey/hennessey-logo-2021.png
+    - assets/logos/Boutique/Pininfarina/pininfarina-logo-2020.png
+    - assets/logos/Boutique/Zenvo/zenvo-logo-2009.png
+    - assets/logos/HyperCar/Bugatti/bugatti-logo-2015.png
+    - assets/logos/HyperCar/Bugatti/bugatti-logo-2022.png
+    - assets/logos/HyperCar/Gordon Murray Automotive/gma-logo-2017.png
+    - assets/logos/HyperCar/Koenigsegg/koenigsegg-logo-2020.png
+    - assets/logos/HyperCar/Pagani/pagani-logo-2005.png
+    - assets/logos/HyperCar/Rimac/rimac-logo-2018.png
+    - assets/logos/SuperCar/Aston Martin/aston-martin-logo-1987-black.png
+    - assets/logos/SuperCar/Aston Martin/aston-martin-logo-1987.png
+    - assets/logos/SuperCar/Aston Martin/aston-martin-logo-2021.png
+    - assets/logos/SuperCar/Ferrari/ferrari-logo-1994-wordmark.png
+    - assets/logos/SuperCar/Ferrari/ferrari-logo-2002-sf.png
+    - assets/logos/SuperCar/Ferrari/ferrari-logo-2002-wordmark.png
+    - assets/logos/SuperCar/Ferrari/ferrari-logo-2002.png
+    - assets/logos/SuperCar/Lamborghini/lamborghini-logo-1998-wordmark.png
+    - assets/logos/SuperCar/Lamborghini/lamborghini-logo-1998.png
+    - assets/logos/SuperCar/Maserati/maserati-logo-2015.png
+    - assets/logos/SuperCar/Maserati/maserati-logo-2020.png
+    - assets/logos/SuperCar/McLaren/mclaren-logo-2018.png
+    - assets/logos/SuperCar/Porsche/porsche-logo-2014-full.png
+    - assets/logos/SuperCar/Porsche/porsche-logo-2014-wordmark.png
+    - assets/logos/SuperCar/Porsche/porsche-logo-2014.png
 
   fonts:
     - family: Cormorant

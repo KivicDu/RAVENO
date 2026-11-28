@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:raveno/data/vehicle.dart';
 import 'package:raveno/main.dart';
+import 'package:raveno/screens/home.dart';
 import 'package:raveno/screens/reservation.dart';
 import 'package:raveno/theme/raveno_theme.dart';
 
@@ -9,6 +10,42 @@ void main() {
   testWidgets('home screen shows the wordmark', (tester) async {
     await tester.pumpWidget(RavenoApp());
     expect(find.text('RAVENO'), findsOneWidget);
+  });
+
+  testWidgets('home reads as an automobile gallery, not a pitch', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+    // Continuous motion is intentional; advance it rather than settling it.
+    await tester.pump(const Duration(milliseconds: 1600));
+
+    expect(find.text('RAVENO'), findsOneWidget);
+    expect(find.text('Porsche 911 GT3 Touring'), findsOneWidget);
+    expect(find.text('The collection'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('The automobiles'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('The automobiles'), findsOneWidget);
+    expect(find.text('A private automotive society.'), findsNothing);
+    expect(find.text('Request Private Viewing'), findsNothing);
+
+    bool hasAsset(String asset) => find.byWidgetPredicate((widget) {
+      if (widget is! Image || widget.image is! AssetImage) return false;
+      return (widget.image as AssetImage).assetName == asset;
+    }).evaluate().isNotEmpty;
+
+    expect(hasAsset('assets/images/ferrari_exterior.jpg'), isTrue);
+    expect(
+      hasAsset('assets/logos/SuperCar/Porsche/porsche-logo-2014-full.png'),
+      isTrue,
+    );
+    expect(
+      hasAsset(
+        'assets/logos/SuperCar/Ferrari/ferrari-logo-2002-wordmark.png',
+      ),
+      isTrue,
+    );
   });
 
   testWidgets('reservation distinguishes a hold from a purchase deposit', (

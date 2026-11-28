@@ -76,7 +76,9 @@ void main() {
     await tester.pumpWidget(_wrap(const OnboardingScreen(), auth));
 
     await tester.tap(find.text('Skip'));
-    await tester.pumpAndSettle();
+    // Home runs a continuous entrance loop; settle would never complete.
+    await tester.pump(const Duration(milliseconds: 1600));
+    await tester.pump();
 
     expect(auth.hasSeenOnboarding, isTrue);
     expect(find.text('Home'), findsOneWidget);
@@ -106,7 +108,8 @@ void main() {
     await tester.enterText(fields.at(1), 'password123');
     await tester.tap(find.text('Sign in'));
     await tester.pump(const Duration(milliseconds: 600));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 1600));
+    await tester.pump();
 
     expect(auth.isSignedIn, isTrue);
     expect(find.text('Home'), findsOneWidget);
