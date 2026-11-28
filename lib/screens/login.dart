@@ -143,7 +143,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(
                         Gap.gutter,
-                        Gap.xxxl,
+                        Gap.xxl,
                         Gap.gutter,
                         Gap.xl,
                       ),
@@ -152,15 +152,6 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text(
-                              'RAVENO',
-                              style: RavenoText.wordmark.copyWith(
-                                fontSize: 15,
-                                letterSpacing: 4,
-                                color: _warmIvory.withValues(alpha: 0.75),
-                              ),
-                            ),
-                            SizedBox(height: breath),
                             Center(
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
@@ -170,40 +161,26 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                   const SizedBox(height: Gap.l),
                                   Text(
-                                    'FOR THOSE WHO KNOW.',
-                                    style: RavenoText.eyebrow.copyWith(
-                                      fontSize: 10,
-                                      letterSpacing: 3,
-                                      color: _warmIvory.withValues(alpha: 0.45),
+                                    'RAVENO',
+                                    style: RavenoText.wordmark.copyWith(
+                                      fontSize: 18,
+                                      letterSpacing: 8,
+                                      color: _warmIvory.withValues(alpha: 0.85),
                                     ),
                                   ),
                                 ],
                               ),
                             ),
                             SizedBox(height: breath),
-                            Text(
-                              'Welcome back.',
-                              style: RavenoText.display.copyWith(
-                                fontSize: 32,
-                                color: _warmIvory,
-                              ),
-                            ),
-                            const SizedBox(height: Gap.s),
-                            Text(
-                              'Your world, exactly as you left it.',
-                              style: RavenoText.body.copyWith(
-                                color: _warmIvory.withValues(alpha: 0.65),
-                              ),
-                            ),
                             SizedBox(
-                              height: tight ? Gap.xl : Gap.xxxl,
+                              height: tight ? Gap.xxxl : 56,
                             ),
                             TextFormField(
                               controller: _email,
                               keyboardType: TextInputType.emailAddress,
                               onChanged: (_) =>
                                   setState(() => _error = null),
-                              decoration: _fieldDecoration('Email address'),
+                              decoration: _fieldDecoration('Email'),
                             ),
                             const SizedBox(height: Gap.xl),
                             TextFormField(
@@ -269,29 +246,22 @@ class _LoginScreenState extends State<LoginScreen> {
                                   padding: const EdgeInsets.symmetric(
                                     vertical: Gap.m,
                                   ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        _loading
-                                            ? 'Signing in…'
-                                            : 'Enter RAVENO',
-                                        style: RavenoText.label.copyWith(
-                                          color: _loading
-                                              ? _warmIvory.withValues(alpha: 0.4)
-                                              : _bronze,
-                                          letterSpacing: 1.2,
-                                        ),
-                                      ),
-                                      if (!_loading)
-                                        Text(
-                                          '  →',
-                                          style: TextStyle(
-                                            color: _bronze,
-                                            fontSize: 16,
-                                          ),
-                                        ),
-                                    ],
+                                  child: Text(
+                                    _loading ? 'Signing in…' : 'Sign in',
+                                    style: TextStyle(
+                                      fontFamily: 'Cormorant',
+                                      fontSize: 22,
+                                      letterSpacing: 2,
+                                      color: _loading
+                                          ? _warmIvory.withValues(alpha: 0.4)
+                                          : _bronze,
+                                      decoration: _loading
+                                          ? null
+                                          : TextDecoration.underline,
+                                      decorationColor:
+                                          _bronze.withValues(alpha: 0.35),
+                                      decorationThickness: 1,
+                                    ),
                                   ),
                                 ),
                               ),

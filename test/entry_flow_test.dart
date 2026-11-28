@@ -23,7 +23,7 @@ void main() {
     await tester.pump(splashDuration);
     await tester.pumpAndSettle();
 
-    expect(find.text('Welcome back.'), findsOneWidget);
+    expect(find.text('Sign in'), findsOneWidget);
   });
 
   testWidgets('login validates email and signs in with valid details', (
@@ -39,6 +39,9 @@ void main() {
     );
 
     expect(find.text('R'), findsOneWidget);
+    expect(find.text('RAVENO'), findsOneWidget);
+    expect(find.text('Welcome back.'), findsNothing);
+    expect(find.text('FOR THOSE WHO KNOW.'), findsNothing);
     expect(
       find.text('Prototype only · credentials are accepted locally'),
       findsNothing,
@@ -47,14 +50,14 @@ void main() {
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), 'not-an-email');
     await tester.enterText(fields.at(1), 'password123');
-    await tester.tap(find.text('Enter RAVENO'));
+    await tester.tap(find.text('Sign in'));
     await tester.pumpAndSettle();
 
     expect(find.text('Enter a valid email address.'), findsOneWidget);
     expect(signedIn, isFalse);
 
     await tester.enterText(fields.at(0), 'alex@example.com');
-    await tester.tap(find.text('Enter RAVENO'));
+    await tester.tap(find.text('Sign in'));
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pumpAndSettle();
 
@@ -96,12 +99,12 @@ void main() {
     );
     await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();
-    expect(find.text('Welcome back.'), findsOneWidget);
+    expect(find.text('Sign in'), findsOneWidget);
 
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), 'alex@example.com');
     await tester.enterText(fields.at(1), 'password123');
-    await tester.tap(find.text('Enter RAVENO'));
+    await tester.tap(find.text('Sign in'));
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pumpAndSettle();
 
