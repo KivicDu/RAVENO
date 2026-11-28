@@ -123,4 +123,25 @@ void main() {
     expect(auth.hasSeenOnboarding, isFalse);
     expect(find.text('WHAT WE ARE'), findsOneWidget);
   });
+
+  testWidgets('background glides from left to centre across slides', (
+    tester,
+  ) async {
+    final auth = AuthService.inMemory();
+    final signIn = auth.signIn('alex@example.com', 'password123');
+    await tester.pump(const Duration(milliseconds: 600));
+    await signIn;
+
+    await tester.pumpWidget(_wrap(const OnboardingScreen(), auth));
+    expect(
+      tester.widget<Image>(find.byType(Image)).alignment,
+      Alignment(-1, 0),
+    );
+
+    await tester.tap(find.text('Continue'));
+    await tester.pump(const Duration(milliseconds: 1500));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<Image>(find.byType(Image)).alignment, Alignment(0, 0));
+  });
 }

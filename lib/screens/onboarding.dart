@@ -218,48 +218,66 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 }
 
-/// A single editorial photograph, heavily blurred and panned across chapters.
-class _SubmergedPhotograph extends StatelessWidget {
+/// One 16:9 photograph filling the screen. Its alignment glides from the
+/// left third, through the centre, to the right third across the chapters.
+class _SubmergedPhotograph extends StatefulWidget {
   const _SubmergedPhotograph({required this.page});
 
   final int page;
 
-  static const parts = 3;
+  static Alignment alignmentFor(int page) => Alignment(-1.0 + page, 0);
+
+  @override
+  State<_SubmergedPhotograph> createState() => _SubmergedPhotographState();
+}
+
+class _SubmergedPhotographState extends State<_SubmergedPhotograph>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+  late Alignment _from = _SubmergedPhotograph.alignmentFor(widget.page);
+  late Alignment _to = _from;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.value = 1;
+  }
+
+  @override
+  void didUpdateWidget(covariant _SubmergedPhotograph oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.page != widget.page) {
+      _from = _to;
+      _to = _SubmergedPhotograph.alignmentFor(widget.page);
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // The source image is 16:9. Lay it out at its natural ratio as one
-        // wide strip, then show exactly one third per slide — no zoom, no crop.
-        final byWidth = constraints.maxWidth * parts;
-        final byHeight = constraints.maxHeight * 16 / 9;
-        final bandWidth = byWidth > byHeight ? byHeight : byWidth;
-        final bandHeight = bandWidth * 9 / 16;
-        final windowWidth = bandWidth / parts;
-
-        return Center(
-          child: SizedBox(
-            width: windowWidth,
-            height: bandHeight,
-            child: ClipRect(
-              child: AnimatedSlide(
-                offset: Offset(-page / parts, 0),
-                duration: const Duration(milliseconds: 900),
-                curve: Curves.easeOut,
-                child: Opacity(
-                  opacity: 0.7,
-                  child: ImageFiltered(
-                    imageFilter: ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-                    child: Image.asset(
-                      'assets/images/on_boarding-bg.jpg',
-                      width: bandWidth,
-                      height: bandHeight,
-                      fit: BoxFit.cover,
-                      semanticLabel: 'An exceptional automobile',
-                    ),
-                  ),
-                ),
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final alignment = Alignment.lerp(_from, _to, _controller.value)!;
+        return SizedBox.expand(
+          child: Opacity(
+            opacity: 0.7,
+            child: ImageFiltered(
+              imageFilter: ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+              child: Image.asset(
+                'assets/images/on_boarding-bg.jpg',
+                fit: BoxFit.cover,
+                alignment: alignment,
+                semanticLabel: 'An exceptional automobile',
               ),
             ),
           ),
