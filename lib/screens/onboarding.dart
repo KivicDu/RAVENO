@@ -27,7 +27,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     (
       eyebrow: 'YOUR CONCIERGE',
       title: 'Every conversation, on your terms.',
-      body: 'Discuss a automobile privately, whenever you are ready.',
+      body: 'Discuss an automobile privately, whenever you are ready.',
     ),
   ];
 
