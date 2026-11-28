@@ -101,4 +101,26 @@ void main() {
     expect(auth.isSignedIn, isTrue);
     expect(find.text('Home'), findsOneWidget);
   });
+
+  testWidgets('debug replay restarts the onboarding chapters', (tester) async {
+    final auth = AuthService.inMemory();
+    final signIn = auth.signIn('alex@example.com', 'password123');
+    await tester.pump(const Duration(milliseconds: 600));
+    await signIn;
+    await auth.completeOnboarding();
+
+    await tester.pumpWidget(
+      _wrap(const Scaffold(body: ProfileScreen()), auth),
+    );
+    await tester.scrollUntilVisible(
+      find.text('Replay onboarding'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Replay onboarding'));
+    await tester.pumpAndSettle();
+
+    expect(auth.hasSeenOnboarding, isFalse);
+    expect(find.text('01 / WHAT WE ARE'), findsOneWidget);
+  });
 }

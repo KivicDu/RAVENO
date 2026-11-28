@@ -1,9 +1,12 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:material_ui/material_ui.dart';
 
+import '../state/app_state.dart';
 import '../theme/raveno_theme.dart';
 import '../widgets/common.dart';
 import 'forms.dart';
 import 'login.dart';
+import 'onboarding.dart';
 import 'shell.dart';
 import 'society.dart';
 
@@ -82,6 +85,19 @@ class ProfileScreen extends StatelessWidget {
             onTap: () => signOutAndGoToLogin(context),
           ),
         ),
+        if (kDebugMode) ...[
+          Gutter(
+            child: ChevronRow(
+              title: 'Replay onboarding',
+              subtitle: 'Debug only · preview the introduction',
+              onTap: () async {
+                await AppScope.read(context).auth.resetOnboarding();
+                if (!context.mounted) return;
+                replaceScreen(context, const OnboardingScreen());
+              },
+            ),
+          ),
+        ],
       ],
     );
   }

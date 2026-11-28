@@ -61,4 +61,14 @@ class AuthService {
 
   Future<void> completeOnboarding() =>
       _write(AuthKeys.onboardingSeen, 'true');
+
+  /// Debug/preview helper: lets the introduction play again.
+  Future<void> resetOnboarding() async {
+    final prefs = _prefs;
+    if (prefs != null) {
+      await prefs.remove(AuthKeys.onboardingSeen);
+    } else {
+      _memory.remove(AuthKeys.onboardingSeen);
+    }
+  }
 }
