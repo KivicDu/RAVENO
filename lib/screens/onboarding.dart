@@ -20,23 +20,20 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
-  /// One story, told in three sentences. The recurring adverb is the only
-  /// device carried across all three pages — no labels, rules or counters.
+  /// A brand story in three movements, never a product explanation:
+  /// how the house began, what it is made of, and whom it is for.
   static const slides = [
     (
-      adverb: 'Deliberately.',
-      title: 'A private society, not a marketplace.',
-      body: 'RAVENO brings together people for whom an automobile is never simply a way to get from one place to another.',
+      title: 'Every house begins with an obsession.',
+      body: 'Ours started long before RAVENO had a name — with the cars we could never quite leave behind.',
     ),
     (
-      adverb: 'Carefully.',
-      title: 'Every car has a history. We know it.',
-      body: 'Provenance verified, condition assessed, character understood. Nothing reaches the collection without reason.',
+      title: 'A car remembers.',
+      body: 'The hands that made it. The roads it has known. The people who cared for it. RAVENO is shaped by those histories.',
     ),
     (
-      adverb: 'Quietly.',
       title: 'FOR THOSE WHO KNOW.',
-      body: 'A private world of exceptional automobiles — and the people who belong with them.',
+      body: 'A Private World of Exceptional Automobiles.',
     ),
   ];
 
@@ -79,12 +76,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
           ),
           // A low, warm light keeps the palette human rather than monochrome.
-          const DecoratedBox(
+          DecoratedBox(
             decoration: BoxDecoration(
               gradient: RadialGradient(
                 center: Alignment(-0.55, -0.35),
                 radius: 0.85,
-                colors: [Color(0x1FC8B28B), Color(0x00000000)],
+                colors: [_bronze.withValues(alpha: 0.12), Color(0x00000000)],
               ),
             ),
           ),
@@ -161,7 +158,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 }
 
 typedef _ChapterData = ({
-  String adverb,
   String title,
   String body,
 });
@@ -192,16 +188,6 @@ class _Chapter extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.end,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            chapter.adverb,
-            style: TextStyle(
-              fontFamily: 'Cormorant',
-              fontSize: 19,
-              color: _bronze,
-              letterSpacing: 1.2,
-            ),
-          ),
-          const SizedBox(height: Gap.m),
           Text(
             chapter.title,
             style: RavenoText.display.copyWith(

@@ -121,7 +121,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(auth.hasSeenOnboarding, isFalse);
-    expect(find.text('A private society, not a marketplace.'), findsOneWidget);
+    expect(find.text('Every house begins with an obsession.'), findsOneWidget);
   });
 
   testWidgets('background glides from left to centre across slides', (
