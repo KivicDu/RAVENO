@@ -17,7 +17,7 @@ class AppEntry extends StatefulWidget {
 }
 
 class _AppEntryState extends State<AppEntry> {
-  void _enter(AuthService auth) {
+  void _enter(AuthService auth, BuildContext context) {
     if (!auth.hasSeenOnboarding) {
       replaceScreen(context, const OnboardingScreen());
     } else {
@@ -30,10 +30,13 @@ class _AppEntryState extends State<AppEntry> {
     if (!auth.isSignedIn) {
       replaceScreen(
         context,
-        LoginScreen(auth: auth, onSignedIn: () => _enter(auth)),
+        LoginScreen(
+          auth: auth,
+          onSignedIn: (context) => _enter(auth, context),
+        ),
       );
     } else {
-      _enter(auth);
+      _enter(auth, context);
     }
   }
 

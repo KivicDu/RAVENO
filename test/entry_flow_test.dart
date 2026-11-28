@@ -4,6 +4,7 @@ import 'package:raveno/auth/auth_service.dart';
 import 'package:raveno/main.dart';
 import 'package:raveno/screens/login.dart';
 import 'package:raveno/screens/onboarding.dart';
+import 'package:raveno/screens/profile.dart';
 import 'package:raveno/screens/splash.dart';
 import 'package:raveno/state/app_state.dart';
 
@@ -32,7 +33,7 @@ void main() {
     var signedIn = false;
     await tester.pumpWidget(
       _wrap(
-        LoginScreen(auth: auth, onSignedIn: () => signedIn = true),
+        LoginScreen(auth: auth, onSignedIn: (_) => signedIn = true),
         auth,
       ),
     );
@@ -68,6 +69,36 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(auth.hasSeenOnboarding, isTrue);
+    expect(find.text('Home'), findsOneWidget);
+  });
+
+  testWidgets('sign out then sign in again uses a live context', (tester) async {
+    final auth = AuthService.inMemory();
+    final signIn = auth.signIn('alex@example.com', 'password123');
+    await tester.pump(const Duration(milliseconds: 600));
+    await signIn;
+    await auth.completeOnboarding();
+
+    await tester.pumpWidget(
+      _wrap(const Scaffold(body: ProfileScreen()), auth),
+    );
+    await tester.scrollUntilVisible(
+      find.text('Sign out'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome back.'), findsOneWidget);
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'alex@example.com');
+    await tester.enterText(fields.at(1), 'password123');
+    await tester.tap(find.text('Enter RAVENO'));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+
+    expect(auth.isSignedIn, isTrue);
     expect(find.text('Home'), findsOneWidget);
   });
 }

@@ -14,7 +14,10 @@ class LoginScreen extends StatefulWidget {
   });
 
   final AuthService auth;
-  final VoidCallback onSignedIn;
+
+  /// Receives the live context of this screen, never a captured one from a
+  /// screen that has already been disposed (e.g. after sign out).
+  final void Function(BuildContext context) onSignedIn;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -55,7 +58,7 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       await widget.auth.signIn(_email.text.trim(), _password.text);
       if (!mounted) return;
-      widget.onSignedIn();
+      widget.onSignedIn(context);
     } on ArgumentError {
       if (!mounted) return;
       setState(() => _error = 'Those details were not recognised.');
@@ -155,7 +158,7 @@ Future<void> signOutAndGoToLogin(BuildContext context) async {
     context,
     LoginScreen(
       auth: auth,
-      onSignedIn: () => replaceScreen(context, const Shell()),
+      onSignedIn: (context) => replaceScreen(context, const Shell()),
     ),
   );
 }
