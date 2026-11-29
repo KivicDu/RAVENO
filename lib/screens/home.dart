@@ -606,30 +606,8 @@ class _CollectionFrame extends StatelessWidget {
                 ),
               ),
             ),
-            // One word, set like a masthead. The cards carry the rest of the
-            // story; no rules, no access line, no stacked filler.
-            const IgnorePointer(
-              child: Align(
-                alignment: Alignment.topLeft,
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    Gap.gutter,
-                    Gap.l,
-                    Gap.gutter,
-                    0,
-                  ),
-                  child: Text(
-                    'COLLECTION',
-                    style: TextStyle(
-                      fontFamily: 'Cormorant',
-                      fontSize: 28,
-                      letterSpacing: 4,
-                      color: Color(0xE6F1EDE4),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+            // No masthead at all. In a private room the badge is enough;
+            // any caption turns the marque into an inventory item.
           ],
         );
       },

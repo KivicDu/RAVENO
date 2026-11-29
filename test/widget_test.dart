@@ -59,12 +59,13 @@ void main() {
     expect(hasAsset('assets/images/hero_poster.png'), isTrue);
 
     await tester.scrollUntilVisible(
-      find.text('COLLECTION'),
+      find.byKey(const Key('collection-frame')),
       400,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('COLLECTION'), findsOneWidget);
+    expect(find.text('COLLECTION'), findsNothing);
+    expect(find.text('COLLECTOR'), findsNothing);
     final collection = tester.getRect(
       find.byKey(const Key('collection-frame')),
     );
