@@ -59,16 +59,19 @@ void main() {
     expect(hasAsset('assets/images/hero_poster.png'), isTrue);
 
     await tester.scrollUntilVisible(
-      find.text('The collection'),
+      find.text('THE REGISTER'),
       400,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('The collection'), findsOneWidget);
+    expect(find.text('THE REGISTER'), findsOneWidget);
+    expect(find.text('MEMBERS ONLY'), findsOneWidget);
     final collection = tester.getRect(
       find.byKey(const Key('collection-frame')),
     );
     expect(collection.width / collection.height, closeTo(deviceRatio, 0.01));
+    // The mark is page-level: it does not fade away with the film.
+    expect(find.text('R'), findsOneWidget);
     expect(
       hasAsset('assets/logos/SuperCar/Porsche/porsche-logo-2014-full.png'),
       isTrue,
@@ -145,6 +148,7 @@ void main() {
     // the fold.
     expect(hero.height, closeTo(bodyHeight, 1));
     expect(hero.bottom, lessThanOrEqualTo(bodyHeight + 1));
+    final markBefore = tester.getRect(find.text('R'));
     expect(hero.contains(tester.getCenter(find.text('R'))), isTrue);
 
     // One viewport later the collection starts on the exact same pixel —
@@ -159,6 +163,21 @@ void main() {
       find.byKey(const Key('collection-frame')),
     );
     expect(collection.top, closeTo(0, 1));
+
+    // Same element, same pixels — the mark carries continuity across pages.
+    final markAfter = tester.getRect(find.text('R'));
+    expect(markAfter.top, closeTo(markBefore.top, 0.5));
+    expect(markAfter.left, closeTo(markBefore.left, 0.5));
+    expect(
+      tester
+          .widget<Opacity>(
+            find
+                .ancestor(of: find.text('R'), matching: find.byType(Opacity))
+                .first,
+          )
+          .opacity,
+      1.0,
+    );
   });
 
   testWidgets('reservation distinguishes a hold from a purchase deposit', (

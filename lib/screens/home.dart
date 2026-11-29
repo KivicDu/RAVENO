@@ -337,46 +337,83 @@ class _HomeScreenState extends State<HomeScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: HomeFrameMetrics.ground,
-      body: CustomScrollView(
-        controller: _scroll,
-        slivers: [
-          SliverLayoutBuilder(
-            builder: (context, sliver) {
-              final viewport = sliver.viewportMainAxisExtent;
-              return SliverToBoxAdapter(
-                child: _RatioFrame(
-                  frameKey: const Key('hero-frame'),
-                  viewportHeight: viewport,
-                  child: _Hero(
-                    height: _frameHeight(context, viewport),
-                    scroll: _scrollValue,
-                    intro: _intro,
-                    breath: _breath,
-                    clipIndex: _clipIndex,
-                    video: _videoReady ? _video : null,
-                  ),
-                ),
-              );
-            },
+      body: Stack(
+        children: [
+          CustomScrollView(
+            controller: _scroll,
+            slivers: [
+              SliverLayoutBuilder(
+                builder: (context, sliver) {
+                  final viewport = sliver.viewportMainAxisExtent;
+                  return SliverToBoxAdapter(
+                    child: _RatioFrame(
+                      frameKey: const Key('hero-frame'),
+                      viewportHeight: viewport,
+                      child: _Hero(
+                        height: _frameHeight(context, viewport),
+                        scroll: _scrollValue,
+                        breath: _breath,
+                        clipIndex: _clipIndex,
+                        video: _videoReady ? _video : null,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              SliverLayoutBuilder(
+                builder: (context, sliver) {
+                  return SliverToBoxAdapter(
+                    child: _RatioFrame(
+                      frameKey: const Key('collection-frame'),
+                      viewportHeight: sliver.viewportMainAxisExtent,
+                      child: _CollectionFrame(
+                        controller: _marquePages,
+                        clock: _fieldClock,
+                        onOpen: _openMarque,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              SliverToBoxAdapter(child: _Magazine(scroll: _scrollValue)),
+              const SliverToBoxAdapter(child: SizedBox(height: Gap.xxxl)),
+            ],
           ),
-          SliverLayoutBuilder(
-            builder: (context, sliver) {
-              return SliverToBoxAdapter(
-                child: _RatioFrame(
-                  frameKey: const Key('collection-frame'),
-                  viewportHeight: sliver.viewportMainAxisExtent,
-                  child: _CollectionFrame(
-                    controller: _marquePages,
-                    clock: _fieldClock,
-                    onOpen: _openMarque,
-                  ),
-                ),
-              );
-            },
+          // The mark lives above the scroll, not inside the film. It is the
+          // one fixed element that carries the eye from the video into the
+          // register, so the two chapters read as a single page.
+          Positioned(
+            left: Gap.gutter,
+            bottom: Gap.xl,
+            child: IgnorePointer(child: _MastheadMark(reveal: _intro)),
           ),
-          SliverToBoxAdapter(child: _Magazine(scroll: _scrollValue)),
-          const SliverToBoxAdapter(child: SizedBox(height: Gap.xxxl)),
         ],
+      ),
+    );
+  }
+}
+
+/// The RAVENO mark. Revealed once on entry, then held steady while the page
+/// moves beneath it — no scroll-driven fade, no jump between chapters.
+class _MastheadMark extends StatelessWidget {
+  const _MastheadMark({required this.reveal});
+
+  final Animation<double> reveal;
+
+  @override
+  Widget build(BuildContext context) {
+    final entrance = CurvedAnimation(
+      parent: reveal,
+      curve: const Interval(0.15, 0.7, curve: Curves.easeOutCubic),
+    );
+    return AnimatedBuilder(
+      animation: entrance,
+      builder: (context, _) => Opacity(
+        opacity: entrance.value,
+        child: Transform.scale(
+          scale: 0.94 + entrance.value * 0.06,
+          child: Text('R', style: _monogramStyle.copyWith(color: _bronze)),
+        ),
       ),
     );
   }
@@ -428,12 +465,12 @@ class _RatioFrame extends StatelessWidget {
   }
 }
 
-/// One moving frame and one mark. No caption, no action, no chrome.
+/// One moving film frame. The mark is a page-level overlay so it survives the
+/// scroll into the register; nothing here fades or chrome-clutters it.
 class _Hero extends StatelessWidget {
   const _Hero({
     required this.height,
     required this.scroll,
-    required this.intro,
     required this.breath,
     required this.clipIndex,
     required this.video,
@@ -441,18 +478,12 @@ class _Hero extends StatelessWidget {
 
   final double height;
   final ValueNotifier<double> scroll;
-  final Animation<double> intro;
   final Animation<double> breath;
   final int clipIndex;
   final VideoPlayerController? video;
 
   @override
   Widget build(BuildContext context) {
-    final reveal = CurvedAnimation(
-      parent: intro,
-      curve: const Interval(0.15, 0.7, curve: Curves.easeOutCubic),
-    );
-
     return ValueListenableBuilder<double>(
       valueListenable: scroll,
       builder: (context, offset, _) {
@@ -484,6 +515,8 @@ class _Hero extends StatelessWidget {
                   ),
                 ),
               ),
+              // The film dissolves completely into the shared ground at its
+              // last pixel; the register opens from that exact same colour.
               const DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -492,39 +525,9 @@ class _Hero extends StatelessWidget {
                     colors: [
                       Color(0x3D050607),
                       Colors.transparent,
-                      Color(0xE6050607),
+                      Color(0xFF050607),
                     ],
-                    stops: [0.0, 0.42, 1.0],
-                  ),
-                ),
-              ),
-              Transform.translate(
-                offset: Offset(0, progress * 60),
-                child: Opacity(
-                  opacity: 1 - progress,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      Gap.gutter,
-                      0,
-                      Gap.gutter,
-                      Gap.xl,
-                    ),
-                    child: Align(
-                      alignment: Alignment.bottomLeft,
-                      child: AnimatedBuilder(
-                        animation: reveal,
-                        builder: (context, _) => Opacity(
-                          opacity: reveal.value,
-                          child: Transform.scale(
-                            scale: 0.94 + reveal.value * 0.06,
-                            child: Text(
-                              'R',
-                              style: _monogramStyle.copyWith(color: _bronze),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+                    stops: [0.0, 0.38, 1.0],
                   ),
                 ),
               ),
@@ -567,9 +570,10 @@ class _HeroVisual extends StatelessWidget {
   }
 }
 
-/// A closed 9:16 chapter: a long horizontal run of marque cards. Each card
-/// carries only its Fluid Field and the supplied logo — no car, no badge, no
-/// model, no counter. Black remains the ground; the house colour is the beam.
+/// The register: a long horizontal run of marque cards on the same page as the
+/// film. Each card carries only its Fluid Field and the supplied logo — no car,
+/// no badge, no model, no counter. The film dissolves into the same ground and
+/// the fixed R carries the eye across the boundary.
 class _CollectionFrame extends StatelessWidget {
   const _CollectionFrame({
     required this.controller,
@@ -583,51 +587,102 @@ class _CollectionFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        AnimatedBuilder(
-          animation: Listenable.merge([controller, clock]),
-          builder: (context, _) {
-            final current = controller.hasClients
-                ? (controller.page ?? 0.0).toDouble()
-                : 0.0;
-            return PageView.builder(
-              controller: controller,
-              itemCount: _marques.length,
-              itemBuilder: (context, index) {
-                final marque = _marques[index];
-                return _MarqueCard(
-                  marque: marque,
-                  page: (current - index).abs().clamp(0.0, 2.0),
-                  // The clock value runs 0 → 1 over ten minutes; ×600 gives
-                  // seconds, so the noise drifts even when nobody swipes.
-                  time: clock.value * 600,
-                  onTap: () => onOpen(marque),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            AnimatedBuilder(
+              animation: Listenable.merge([controller, clock]),
+              builder: (context, _) {
+                final current = controller.hasClients
+                    ? (controller.page ?? 0.0).toDouble()
+                    : 0.0;
+                return PageView.builder(
+                  controller: controller,
+                  itemCount: _marques.length,
+                  itemBuilder: (context, index) {
+                    final marque = _marques[index];
+                    return _MarqueCard(
+                      marque: marque,
+                      page: (current - index).abs().clamp(0.0, 2.0),
+                      // The clock value runs 0 → 1 over ten minutes; ×600
+                      // gives seconds, so the field drifts without a swipe.
+                      time: clock.value * 600,
+                      onTap: () => onOpen(marque),
+                    );
+                  },
                 );
               },
-            );
-          },
-        ),
-        // Shell already applies the top SafeArea; a second one here pushed
-        // the heading out of the first visible pixel of the chapter.
-        const IgnorePointer(
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(Gap.l, Gap.m, Gap.l, 0),
-              child: Text(
-                'The collection',
-                style: TextStyle(
-                  fontFamily: 'Cormorant',
-                  fontSize: 28,
-                  color: Color(0xDDF1EDE4),
+            ),
+            // The register opens from the film's fully-grounded last pixel.
+            // This scrim makes the colour handover gradual, not a hard cut.
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: constraints.maxHeight * 0.32,
+              child: const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFF050607), Color(0x00050607)],
+                  ),
                 ),
               ),
             ),
-          ),
-        ),
-      ],
+            // A magazine masthead for a closed club: title, rule, access line.
+            // Small, stacked and rhythmic so the corner is not empty.
+            const IgnorePointer(
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    Gap.gutter,
+                    Gap.l,
+                    Gap.gutter,
+                    0,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'THE REGISTER',
+                        style: TextStyle(
+                          fontFamily: 'Cormorant',
+                          fontSize: 22,
+                          letterSpacing: 2,
+                          color: Color(0xE6F1EDE4),
+                        ),
+                      ),
+                      SizedBox(height: Gap.xs),
+                      SizedBox(
+                        width: 32,
+                        height: 1,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(color: Color(0x99C8B28B)),
+                        ),
+                      ),
+                      SizedBox(height: Gap.xs),
+                      Text(
+                        'MEMBERS ONLY',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 9,
+                          letterSpacing: 3,
+                          color: Color(0x99C8B28B),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
