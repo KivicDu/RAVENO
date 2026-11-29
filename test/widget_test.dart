@@ -24,8 +24,10 @@ void main() {
     expect(find.text('RAVENO'), findsNothing);
     expect(find.text('View the collection'), findsNothing);
 
+    final view = tester.view.physicalSize;
+    final deviceRatio = view.width / view.height;
     final hero = tester.getRect(find.byKey(const Key('hero-frame')));
-    expect(hero.width / hero.height, closeTo(9 / 16, 0.01));
+    expect(hero.width / hero.height, closeTo(deviceRatio, 0.01));
     expect(hero.contains(tester.getCenter(find.text('R'))), isTrue);
 
     bool hasAsset(String asset) => find
@@ -48,20 +50,27 @@ void main() {
     final collection = tester.getRect(
       find.byKey(const Key('collection-frame')),
     );
-    expect(collection.width / collection.height, closeTo(9 / 16, 0.01));
+    expect(collection.width / collection.height, closeTo(deviceRatio, 0.01));
     expect(
       hasAsset('assets/logos/SuperCar/Porsche/porsche-logo-2014-full.png'),
       isTrue,
     );
 
-    // The supplied wordmarks are black on transparency, so the collection
-    // tints them ivory; and the field must breathe without a swipe.
-    final porscheLogo = find.byWidgetPredicate((widget) {
-      if (widget is! Image || widget.image is! AssetImage) return false;
-      return (widget.image as AssetImage).assetName ==
-          'assets/logos/SuperCar/Porsche/porsche-logo-2014-full.png';
-    });
-    expect(tester.widget<Image>(porscheLogo).color, const Color(0xFFF1EDE4));
+    // Coloured crests keep their supplied palette; only black wordmarks are
+    // tinted ivory. The field must also breathe without a swipe.
+    Image marqueLogo(String asset) {
+      final finder = find.byWidgetPredicate((widget) {
+        if (widget is! Image || widget.image is! AssetImage) return false;
+        return (widget.image as AssetImage).assetName == asset;
+      });
+      return tester.widget<Image>(finder);
+    }
+
+    expect(
+      marqueLogo('assets/logos/SuperCar/Porsche/porsche-logo-2014-full.png')
+          .color,
+      isNull,
+    );
 
     final field = find.byWidgetPredicate(
       (widget) => widget is CustomPaint && widget.painter is FluidFieldPainter,
@@ -76,6 +85,11 @@ void main() {
     expect(
       hasAsset('assets/logos/SuperCar/Ferrari/ferrari-logo-2002-wordmark.png'),
       isTrue,
+    );
+    expect(
+      marqueLogo('assets/logos/SuperCar/Ferrari/ferrari-logo-2002-wordmark.png')
+          .color,
+      const Color(0xFFF1EDE4),
     );
 
     await tester.scrollUntilVisible(

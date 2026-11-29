@@ -67,12 +67,11 @@ const _monogramStyle = TextStyle(
 
 /// The only dials needed to tune Home for a device family.
 ///
-/// Keep [useDeviceRatio] false for the intended 9:16 art direction: the frame
-/// stays 9:16 on every phone and the leftover height becomes black. Flip it to
-/// true if you instead want the frame to follow each phone's own aspect ratio.
+/// [useDeviceRatio] is on: each phone's own viewport ratio drives the frame.
+/// Flip it to false, then set [ratio], for a fixed 9:16 frame on every device.
 abstract final class HomeFrameMetrics {
   static const double ratio = 9 / 16;
-  static const bool useDeviceRatio = false;
+  static const bool useDeviceRatio = true;
 
   /// Fractions of the viewport the frame may occupy before the ratio is
   /// applied. 1 means edge-to-edge width and the tallest possible frame.
@@ -90,6 +89,7 @@ class _Marque {
     required this.logo,
     required this.base,
     required this.accent,
+    this.preserveLogoColor = false,
     this.vehicle,
   });
 
@@ -97,6 +97,10 @@ class _Marque {
   final String logo;
   final Color base;
   final Color accent;
+
+  /// Coloured crests keep their supplied palette. Black wordmarks and dark
+  /// monochrome marks are tinted ivory so they survive the dark field.
+  final bool preserveLogoColor;
   final Vehicle? vehicle;
 }
 
@@ -108,6 +112,7 @@ const _marques = <_Marque>[
     logo: '$_logos/SuperCar/Porsche/porsche-logo-2014-full.png',
     base: _porscheBase,
     accent: _porscheAccent,
+    preserveLogoColor: true,
     vehicle: porsche,
   ),
   _Marque(
@@ -176,6 +181,7 @@ const _marques = <_Marque>[
     logo: '$_logos/Boutique/Hennessey/hennessey-logo-2021.png',
     base: _hennesseyBase,
     accent: _hennesseyAccent,
+    preserveLogoColor: true,
   ),
 ];
 
@@ -664,10 +670,12 @@ class _MarqueCard extends StatelessWidget {
                 width: 220,
                 fit: BoxFit.contain,
                 semanticLabel: marque.name,
-                // Several supplied wordmarks are black on transparency;
-                // tinting them ivory keeps them readable on the dark field.
-                color: _ivory,
-                colorBlendMode: BlendMode.srcIn,
+                // Coloured crests keep their supplied palette. Only black or
+                // near-black marks are tinted ivory for the dark field.
+                color: marque.preserveLogoColor ? null : _ivory,
+                colorBlendMode: marque.preserveLogoColor
+                    ? null
+                    : BlendMode.srcIn,
               ),
             ),
           ],
