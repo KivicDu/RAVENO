@@ -97,6 +97,11 @@ void main() {
   float tint = snoise(uv * 1.35 + vec2(u_time * 0.06, p * 0.45)) * 0.5 + 0.5;
   vec3 glow = mix(u_base, u_accent, clamp(tint * 0.85 + 0.08, 0.0, 1.0));
 
-  vec3 color = u_bg + glow * beam * 0.62 + u_base * veil * 0.16;
+  // A low constant lift keeps the house colour present at rest; without it a
+  // quiet beam can read as flat black until swiping changes the domain.
+  vec3 color = u_bg
+    + u_base * 0.18
+    + glow * beam * 0.72
+    + u_base * veil * 0.30;
   frag_color = vec4(color, 1.0);
 }

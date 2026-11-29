@@ -5,6 +5,7 @@ import 'package:raveno/main.dart';
 import 'package:raveno/screens/home.dart';
 import 'package:raveno/screens/reservation.dart';
 import 'package:raveno/theme/raveno_theme.dart';
+import 'package:raveno/widgets/fluid_field.dart';
 
 void main() {
   testWidgets('home screen shows the wordmark', (tester) async {
@@ -52,6 +53,23 @@ void main() {
       hasAsset('assets/logos/SuperCar/Porsche/porsche-logo-2014-full.png'),
       isTrue,
     );
+
+    // The supplied wordmarks are black on transparency, so the collection
+    // tints them ivory; and the field must breathe without a swipe.
+    final porscheLogo = find.byWidgetPredicate((widget) {
+      if (widget is! Image || widget.image is! AssetImage) return false;
+      return (widget.image as AssetImage).assetName ==
+          'assets/logos/SuperCar/Porsche/porsche-logo-2014-full.png';
+    });
+    expect(tester.widget<Image>(porscheLogo).color, const Color(0xFFF1EDE4));
+
+    final field = find.byWidgetPredicate(
+      (widget) => widget is CustomPaint && widget.painter is FluidFieldPainter,
+    );
+    final painter =
+        tester.widget<CustomPaint>(field).painter as FluidFieldPainter;
+    expect(painter.time, greaterThan(0.5));
+
     await tester.fling(find.byType(PageView), const Offset(-400, 0), 1000);
     await tester.pump(const Duration(milliseconds: 800));
     await tester.pump();

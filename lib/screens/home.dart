@@ -65,6 +65,25 @@ const _monogramStyle = TextStyle(
   height: 1,
 );
 
+/// The only dials needed to tune Home for a device family.
+///
+/// Keep [useDeviceRatio] false for the intended 9:16 art direction: the frame
+/// stays 9:16 on every phone and the leftover height becomes black. Flip it to
+/// true if you instead want the frame to follow each phone's own aspect ratio.
+abstract final class HomeFrameMetrics {
+  static const double ratio = 9 / 16;
+  static const bool useDeviceRatio = false;
+
+  /// Fractions of the viewport the frame may occupy before the ratio is
+  /// applied. 1 means edge-to-edge width and the tallest possible frame.
+  static const double widthFill = 1.0;
+  static const double heightFill = 1.0;
+
+  /// Extra black runway after the film frame. A small value stops a fast
+  /// scroll from throwing you past the collection heading.
+  static const double firstFrameRunway = 72.0;
+}
+
 class _Marque {
   const _Marque({
     required this.name,
@@ -182,6 +201,14 @@ class _HomeScreenState extends State<HomeScreen>
     duration: const Duration(seconds: 14),
   )..repeat(reverse: true);
 
+  /// Wall-clock-like driver for the collection fields. Multiplying its value
+  /// by 600 turns it into seconds, so the noise moves on its own instead of
+  /// only changing when another card is selected.
+  late final AnimationController _fieldClock = AnimationController(
+    vsync: this,
+    duration: const Duration(minutes: 10),
+  )..repeat();
+
   VideoPlayerController? _video;
   VoidCallback? _videoListener;
   Timer? _fallbackTimer;
@@ -277,6 +304,7 @@ class _HomeScreenState extends State<HomeScreen>
     _marquePages.dispose();
     _intro.dispose();
     _breath.dispose();
+    _fieldClock.dispose();
     super.dispose();
   }
 
@@ -295,10 +323,14 @@ class _HomeScreenState extends State<HomeScreen>
   @override
   Widget build(BuildContext context) {
     final view = MediaQuery.sizeOf(context);
-    // Both chapters are closed 9:16 frames. On taller phones the frame is
-    // centred, with midnight above and below rather than a stretched video.
-    final frameWidth = math.min(view.width, view.height * 9 / 16);
-    final frameHeight = frameWidth * 16 / 9;
+    final ratio = HomeFrameMetrics.useDeviceRatio
+        ? view.width / view.height
+        : HomeFrameMetrics.ratio;
+    final frameWidth = math.min(
+      view.width * HomeFrameMetrics.widthFill,
+      view.height * HomeFrameMetrics.heightFill * ratio,
+    );
+    final frameHeight = frameWidth / ratio;
 
     return Scaffold(
       body: CustomScrollView(
@@ -307,6 +339,7 @@ class _HomeScreenState extends State<HomeScreen>
           SliverToBoxAdapter(
             child: _RatioFrame(
               frameKey: const Key('hero-frame'),
+              extraBottom: HomeFrameMetrics.firstFrameRunway,
               child: _Hero(
                 height: frameHeight,
                 scroll: _scrollValue,
@@ -322,7 +355,7 @@ class _HomeScreenState extends State<HomeScreen>
               frameKey: const Key('collection-frame'),
               child: _CollectionFrame(
                 controller: _marquePages,
-                breath: _breath,
+                clock: _fieldClock,
                 onOpen: _openMarque,
               ),
             ),
@@ -335,29 +368,44 @@ class _HomeScreenState extends State<HomeScreen>
   }
 }
 
-/// A strict 9:16 window. Everything inside it — film, monogram, collection
+/// A strict ratio window. Everything inside it — film, monogram, collection
 /// cards — is clipped to the same frame; the surrounding page stays black.
+/// [extraBottom] is scroll runway, not extra picture: the frame itself keeps
+/// its ratio while giving the next chapter room to arrive.
 class _RatioFrame extends StatelessWidget {
-  const _RatioFrame({this.frameKey, required this.child});
+  const _RatioFrame({this.frameKey, required this.child, this.extraBottom = 0});
 
   final Key? frameKey;
   final Widget child;
+  final double extraBottom;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         // Sliver children get an unbounded height, so the viewport — not the
-        // incoming constraints — decides the largest 9:16 window available.
-        final viewportHeight = MediaQuery.sizeOf(context).height;
-        final width = math.min(constraints.maxWidth, viewportHeight * 9 / 16);
-        return Center(
-          child: SizedBox(
-            key: frameKey,
-            width: width,
-            height: width * 16 / 9,
-            child: ClipRect(child: child),
-          ),
+        // incoming constraints — decides the largest frame available.
+        final view = MediaQuery.sizeOf(context);
+        final ratio = HomeFrameMetrics.useDeviceRatio
+            ? view.width / view.height
+            : HomeFrameMetrics.ratio;
+        final width = math.min(
+          constraints.maxWidth * HomeFrameMetrics.widthFill,
+          view.height * HomeFrameMetrics.heightFill * ratio,
+        );
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Center(
+              child: SizedBox(
+                key: frameKey,
+                width: width,
+                height: width / ratio,
+                child: ClipRect(child: child),
+              ),
+            ),
+            SizedBox(height: extraBottom),
+          ],
         );
       },
     );
@@ -509,12 +557,12 @@ class _HeroVisual extends StatelessWidget {
 class _CollectionFrame extends StatelessWidget {
   const _CollectionFrame({
     required this.controller,
-    required this.breath,
+    required this.clock,
     required this.onOpen,
   });
 
   final PageController controller;
-  final Animation<double> breath;
+  final Animation<double> clock;
   final ValueChanged<_Marque> onOpen;
 
   @override
@@ -523,7 +571,7 @@ class _CollectionFrame extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         AnimatedBuilder(
-          animation: Listenable.merge([controller, breath]),
+          animation: Listenable.merge([controller, clock]),
           builder: (context, _) {
             final current = controller.hasClients
                 ? (controller.page ?? 0.0).toDouble()
@@ -536,7 +584,9 @@ class _CollectionFrame extends StatelessWidget {
                 return _MarqueCard(
                   marque: marque,
                   page: (current - index).abs().clamp(0.0, 2.0),
-                  time: breath.value,
+                  // The clock value runs 0 → 1 over ten minutes; ×600 gives
+                  // seconds, so the noise drifts even when nobody swipes.
+                  time: clock.value * 600,
                   onTap: () => onOpen(marque),
                 );
               },
@@ -544,16 +594,18 @@ class _CollectionFrame extends StatelessWidget {
           },
         ),
         const IgnorePointer(
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(Gap.l, Gap.l, Gap.l, 0),
-              child: Text(
-                'The collection',
-                style: TextStyle(
-                  fontFamily: 'Cormorant',
-                  fontSize: 28,
-                  color: Color(0xBFF1EDE4),
+          child: SafeArea(
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(Gap.l, Gap.m, Gap.l, 0),
+                child: Text(
+                  'The collection',
+                  style: TextStyle(
+                    fontFamily: 'Cormorant',
+                    fontSize: 28,
+                    color: Color(0xDDF1EDE4),
+                  ),
                 ),
               ),
             ),
@@ -612,6 +664,10 @@ class _MarqueCard extends StatelessWidget {
                 width: 220,
                 fit: BoxFit.contain,
                 semanticLabel: marque.name,
+                // Several supplied wordmarks are black on transparency;
+                // tinting them ivory keeps them readable on the dark field.
+                color: _ivory,
+                colorBlendMode: BlendMode.srcIn,
               ),
             ),
           ],

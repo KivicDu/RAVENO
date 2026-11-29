@@ -8,10 +8,7 @@ import 'shell.dart';
 
 /// A brand story in three movements: how the house began, what it is made of,
 /// and whom it is for. No counters, dots, eyebrows or instructional chrome.
-typedef _ChapterData = ({
-  String title,
-  String body,
-});
+typedef _ChapterData = ({String title, String body});
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -25,13 +22,11 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   static const slides = <_ChapterData>[
     (
       title: 'Every house begins with an obsession.',
-      body:
-          'Ours started long before RAVENO had a name — with the cars we could never quite leave behind.',
+      body: 'Ours started long before RAVENO had a name — with the cars we could never quite leave behind.',
     ),
     (
       title: 'A car remembers.',
-      body:
-          'The hands that made it. The roads it has known. The people who cared for it. RAVENO is shaped by those histories.',
+      body: 'The hands that made it. The roads it has known. The people who cared for it. RAVENO is shaped by those histories.',
     ),
     (
       title: 'FOR THOSE WHO KNOW.',
@@ -76,7 +71,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
               final page = _controller.hasClients
                   ? (_controller.page ?? 0).toDouble()
                   : 0.0;
-              return FluidField(page: page, time: _drift.value);
+              // The controller is 0 → 1; scaling it makes the field breathe
+              // visibly instead of sitting almost still.
+              return FluidField(page: page, time: _drift.value * 40);
             },
           ),
           // The words sit in a low pool of midnight; the centre stays open for
@@ -185,12 +182,7 @@ class _Monogram extends StatelessWidget {
             fontWeight: FontWeight.w500,
             height: 1,
             color: Color(0xF0C8B28B),
-            shadows: [
-              Shadow(
-                color: Color(0x803A1114),
-                blurRadius: 32,
-              ),
-            ],
+            shadows: [Shadow(color: Color(0x803A1114), blurRadius: 32)],
           ),
         ),
       ),

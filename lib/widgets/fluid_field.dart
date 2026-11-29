@@ -158,6 +158,12 @@ class FluidFieldPainter extends CustomPainter {
     }
 
     canvas.drawRect(rect, Paint()..color = background);
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..color = base.withValues(alpha: 0.18)
+        ..blendMode = BlendMode.screen,
+    );
 
     final progress = (page / 2).clamp(0.0, 1.0);
     final drift = math.sin(time * 0.08) * size.width * 0.04;
