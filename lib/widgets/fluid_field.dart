@@ -24,6 +24,7 @@ class FluidField extends StatefulWidget {
     this.background = _defaultBackground,
     this.base = _defaultBase,
     this.accent = _defaultAccent,
+    this.blur = 3.5,
   });
 
   /// Near-black ground. Kept explicit so marque cards can stay black-dominant
@@ -35,6 +36,10 @@ class FluidField extends StatefulWidget {
 
   /// Secondary colour that the beam drifts toward.
   final Color accent;
+
+  /// Softening for the field. Collection cards use 0 so their edges stay
+  /// matte instead of picking up a glow from the blur overscan.
+  final double blur;
   final double page;
   final double time;
 
@@ -106,27 +111,35 @@ class _FluidFieldState extends State<FluidField> {
       ),
     );
 
-    return RepaintBoundary(
-      child: Transform.scale(
-        // The blur samples outside the frame; a small overscan keeps the
-        // edges as dark as the centre.
+    Widget field = CustomPaint(
+      painter: FluidFieldPainter(
+        page: widget.page,
+        time: widget.time,
+        shader: _shader,
+        background: widget.background,
+        base: widget.base,
+        accent: widget.accent,
+        blur: widget.blur,
+      ),
+      child: const SizedBox.expand(),
+    );
+
+    if (widget.blur > 0) {
+      // The blur samples outside the frame; a small overscan keeps the edges
+      // as dark as the centre. Cards opt out with blur: 0 — no halo.
+      field = Transform.scale(
         scale: 1.03,
         child: ImageFiltered(
-          imageFilter: ui.ImageFilter.blur(sigmaX: 3.5, sigmaY: 3.5),
-          child: CustomPaint(
-            painter: FluidFieldPainter(
-              page: widget.page,
-              time: widget.time,
-              shader: _shader,
-              background: widget.background,
-              base: widget.base,
-              accent: widget.accent,
-            ),
-            child: const SizedBox.expand(),
+          imageFilter: ui.ImageFilter.blur(
+            sigmaX: widget.blur,
+            sigmaY: widget.blur,
           ),
+          child: field,
         ),
-      ),
-    );
+      );
+    }
+
+    return RepaintBoundary(child: field);
   }
 }
 
@@ -140,6 +153,7 @@ class FluidFieldPainter extends CustomPainter {
     required this.background,
     required this.base,
     required this.accent,
+    this.blur = 3.5,
   });
 
   final double page;
@@ -148,6 +162,7 @@ class FluidFieldPainter extends CustomPainter {
   final Color background;
   final Color base;
   final Color accent;
+  final double blur;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -198,15 +213,18 @@ class FluidFieldPainter extends CustomPainter {
         size.width * 1.2,
         size.height * 0.12,
       );
-    canvas.drawPath(
-      ribbon,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = size.height * 0.18
-        ..color = accent.withValues(alpha: 0.1)
-        ..blendMode = BlendMode.screen
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, size.height * 0.08),
-    );
+    final ribbonPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.height * 0.18
+      ..color = accent.withValues(alpha: 0.1)
+      ..blendMode = BlendMode.screen;
+    if (blur > 0) {
+      ribbonPaint.maskFilter = MaskFilter.blur(
+        BlurStyle.normal,
+        size.height * 0.08,
+      );
+    }
+    canvas.drawPath(ribbon, ribbonPaint);
   }
 
   static void _blob(
@@ -239,6 +257,7 @@ class FluidFieldPainter extends CustomPainter {
         old.shader != shader ||
         old.background != background ||
         old.base != base ||
-        old.accent != accent;
+        old.accent != accent ||
+        old.blur != blur;
   }
 }

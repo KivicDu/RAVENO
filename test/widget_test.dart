@@ -59,19 +59,24 @@ void main() {
     expect(hasAsset('assets/images/hero_poster.png'), isTrue);
 
     await tester.scrollUntilVisible(
-      find.text('THE REGISTER'),
+      find.text('COLLECTOR'),
       400,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('THE REGISTER'), findsOneWidget);
-    expect(find.text('MEMBERS ONLY'), findsOneWidget);
+    expect(find.text('COLLECTOR'), findsOneWidget);
+    expect(find.text('THE REGISTER'), findsNothing);
+    expect(find.text('MEMBERS ONLY'), findsNothing);
     final collection = tester.getRect(
       find.byKey(const Key('collection-frame')),
     );
     expect(collection.width / collection.height, closeTo(deviceRatio, 0.01));
-    // The mark is page-level: it does not fade away with the film.
+    // The mark rides into the collection instead of fading with the film.
     expect(find.text('R'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('R')).dy,
+      lessThan(hero.top + hero.height - Gap.xl),
+    );
     expect(
       hasAsset('assets/logos/SuperCar/Porsche/porsche-logo-2014-full.png'),
       isTrue,
@@ -114,12 +119,14 @@ void main() {
     );
 
     await tester.scrollUntilVisible(
-      find.text('The automobiles'),
+      find.text('THE COLLECTION'),
       400,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('The automobiles'), findsOneWidget);
+    expect(find.text('THE COLLECTION'), findsOneWidget);
+    expect(find.textContaining('PORSCHE ·'), findsOneWidget);
+    expect(find.textContaining('FERRARI ·'), findsOneWidget);
     expect(find.text('A private automotive society.'), findsNothing);
     expect(find.text('Request Private Viewing'), findsNothing);
     expect(find.text('SUPERCAR'), findsNothing);
@@ -164,9 +171,9 @@ void main() {
     );
     expect(collection.top, closeTo(0, 1));
 
-    // Same element, same pixels — the mark carries continuity across pages.
+    // The mark lifts into the collection and stops there — no fade.
     final markAfter = tester.getRect(find.text('R'));
-    expect(markAfter.top, closeTo(markBefore.top, 0.5));
+    expect(markAfter.top, closeTo(markBefore.top - bodyHeight * 0.18, 1));
     expect(markAfter.left, closeTo(markBefore.left, 0.5));
     expect(
       tester
@@ -178,6 +185,16 @@ void main() {
           .opacity,
       1.0,
     );
+
+    // Scrolling back returns it to the exact starting pixel.
+    tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position
+        .jumpTo(0);
+    await tester.pump(const Duration(milliseconds: 300));
+    final markBack = tester.getRect(find.text('R'));
+    expect(markBack.top, closeTo(markBefore.top, 0.5));
+    expect(markBack.left, closeTo(markBefore.left, 0.5));
   });
 
   testWidgets('reservation distinguishes a hold from a purchase deposit', (

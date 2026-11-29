@@ -337,64 +337,80 @@ class _HomeScreenState extends State<HomeScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: HomeFrameMetrics.ground,
-      body: Stack(
-        children: [
-          CustomScrollView(
-            controller: _scroll,
-            slivers: [
-              SliverLayoutBuilder(
-                builder: (context, sliver) {
-                  final viewport = sliver.viewportMainAxisExtent;
-                  return SliverToBoxAdapter(
-                    child: _RatioFrame(
-                      frameKey: const Key('hero-frame'),
-                      viewportHeight: viewport,
-                      child: _Hero(
-                        height: _frameHeight(context, viewport),
-                        scroll: _scrollValue,
-                        breath: _breath,
-                        clipIndex: _clipIndex,
-                        video: _videoReady ? _video : null,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final viewport = constraints.maxHeight;
+          return Stack(
+            children: [
+              CustomScrollView(
+                controller: _scroll,
+                slivers: [
+                  SliverLayoutBuilder(
+                    builder: (context, sliver) {
+                      final frameViewport = sliver.viewportMainAxisExtent;
+                      return SliverToBoxAdapter(
+                        child: _RatioFrame(
+                          frameKey: const Key('hero-frame'),
+                          viewportHeight: frameViewport,
+                          child: _Hero(
+                            height: _frameHeight(context, frameViewport),
+                            scroll: _scrollValue,
+                            breath: _breath,
+                            clipIndex: _clipIndex,
+                            video: _videoReady ? _video : null,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  SliverLayoutBuilder(
+                    builder: (context, sliver) {
+                      return SliverToBoxAdapter(
+                        child: _RatioFrame(
+                          frameKey: const Key('collection-frame'),
+                          viewportHeight: sliver.viewportMainAxisExtent,
+                          child: _CollectionFrame(
+                            controller: _marquePages,
+                            clock: _fieldClock,
+                            onOpen: _openMarque,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  SliverToBoxAdapter(child: _Magazine(scroll: _scrollValue)),
+                  const SliverToBoxAdapter(child: SizedBox(height: Gap.xxxl)),
+                ],
+              ),
+              // The mark rides the scroll at a slower rate: it lifts out of
+              // the film, settles over the collection and stops there. On the
+              // way back it reverses to its exact starting point. No fade.
+              ValueListenableBuilder<double>(
+                valueListenable: _scrollValue,
+                builder: (context, offset, _) {
+                  final lift = math.min(offset, viewport) * 0.18;
+                  return Positioned(
+                    left: Gap.gutter,
+                    bottom: Gap.xl,
+                    child: IgnorePointer(
+                      child: Transform.translate(
+                        offset: Offset(0, -lift),
+                        child: _MastheadMark(reveal: _intro),
                       ),
                     ),
                   );
                 },
               ),
-              SliverLayoutBuilder(
-                builder: (context, sliver) {
-                  return SliverToBoxAdapter(
-                    child: _RatioFrame(
-                      frameKey: const Key('collection-frame'),
-                      viewportHeight: sliver.viewportMainAxisExtent,
-                      child: _CollectionFrame(
-                        controller: _marquePages,
-                        clock: _fieldClock,
-                        onOpen: _openMarque,
-                      ),
-                    ),
-                  );
-                },
-              ),
-              SliverToBoxAdapter(child: _Magazine(scroll: _scrollValue)),
-              const SliverToBoxAdapter(child: SizedBox(height: Gap.xxxl)),
             ],
-          ),
-          // The mark lives above the scroll, not inside the film. It is the
-          // one fixed element that carries the eye from the video into the
-          // register, so the two chapters read as a single page.
-          Positioned(
-            left: Gap.gutter,
-            bottom: Gap.xl,
-            child: IgnorePointer(child: _MastheadMark(reveal: _intro)),
-          ),
-        ],
+          );
+        },
       ),
     );
   }
 }
 
-/// The RAVENO mark. Revealed once on entry, then held steady while the page
-/// moves beneath it — no scroll-driven fade, no jump between chapters.
+/// The RAVENO mark. Revealed once on entry, then carried by the scroll until
+/// it settles in the collection — never faded, never restarted.
 class _MastheadMark extends StatelessWidget {
   const _MastheadMark({required this.reveal});
 
@@ -632,8 +648,8 @@ class _CollectionFrame extends StatelessWidget {
                 ),
               ),
             ),
-            // A magazine masthead for a closed club: title, rule, access line.
-            // Small, stacked and rhythmic so the corner is not empty.
+            // One word, set like a masthead. The cards carry the rest of the
+            // story; no rules, no access line, no stacked filler.
             const IgnorePointer(
               child: Align(
                 alignment: Alignment.topLeft,
@@ -644,38 +660,14 @@ class _CollectionFrame extends StatelessWidget {
                     Gap.gutter,
                     0,
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'THE REGISTER',
-                        style: TextStyle(
-                          fontFamily: 'Cormorant',
-                          fontSize: 22,
-                          letterSpacing: 2,
-                          color: Color(0xE6F1EDE4),
-                        ),
-                      ),
-                      SizedBox(height: Gap.xs),
-                      SizedBox(
-                        width: 32,
-                        height: 1,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(color: Color(0x99C8B28B)),
-                        ),
-                      ),
-                      SizedBox(height: Gap.xs),
-                      Text(
-                        'MEMBERS ONLY',
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 9,
-                          letterSpacing: 3,
-                          color: Color(0x99C8B28B),
-                        ),
-                      ),
-                    ],
+                  child: Text(
+                    'COLLECTOR',
+                    style: TextStyle(
+                      fontFamily: 'Cormorant',
+                      fontSize: 28,
+                      letterSpacing: 4,
+                      color: Color(0xE6F1EDE4),
+                    ),
                   ),
                 ),
               ),
@@ -717,6 +709,8 @@ class _MarqueCard extends StatelessWidget {
               background: const Color(0xFF050607),
               base: marque.base,
               accent: marque.accent,
+              // Matte edges: no blurred overscan, no glowing card border.
+              blur: 0,
             ),
             // A quiet vignette keeps the logo legible without turning the
             // card into a labelled catalogue tile.
@@ -750,8 +744,9 @@ class _MarqueCard extends StatelessWidget {
   }
 }
 
-/// Editorial spreads: edge-to-edge photographs, type set into the image, no
-/// cards, no labels, no counters. Everything is deliberate and enclosed.
+/// The collector's cars: the houses in the register, made tangible. Same masthead
+/// scale, same ground colour, and each spread names its marque so the story
+/// continues from the collection instead of starting a new pitch.
 class _Magazine extends StatelessWidget {
   const _Magazine({required this.scroll});
 
@@ -765,11 +760,12 @@ class _Magazine extends StatelessWidget {
         const Padding(
           padding: EdgeInsets.fromLTRB(Gap.gutter, Gap.xxl, Gap.gutter, Gap.xl),
           child: Text(
-            'The automobiles',
+            'THE COLLECTION',
             style: TextStyle(
               fontFamily: 'Cormorant',
-              fontSize: 46,
-              color: _ivory,
+              fontSize: 28,
+              letterSpacing: 4,
+              color: Color(0xE6F1EDE4),
             ),
           ),
         ),
@@ -777,7 +773,7 @@ class _Magazine extends StatelessWidget {
           scroll: scroll,
           image: porsche.gallery.last.image,
           title: porsche.model,
-          detail: '2023 · GT Silver Metallic',
+          detail: '${porsche.marque.toUpperCase()} · 2023 · GT SILVER METALLIC',
           vehicle: porsche,
           alignRight: false,
         ),
@@ -786,7 +782,7 @@ class _Magazine extends StatelessWidget {
           scroll: scroll,
           image: ferrari.threeDImage,
           title: ferrari.model,
-          detail: '2001 · Burgundy',
+          detail: '${ferrari.marque.toUpperCase()} · 2001 · BURGUNDY',
           vehicle: ferrari,
           alignRight: true,
         ),
@@ -869,9 +865,9 @@ class _SpreadState extends State<_Spread> {
                               ? Alignment.centerLeft
                               : Alignment.centerRight,
                           colors: [
-                            const Color(0xE608090A),
-                            const Color(0x1A08090A),
-                            const Color(0x00000000),
+                            const Color(0xE6050607),
+                            const Color(0x1A050607),
+                            const Color(0x00050607),
                           ],
                           stops: const [0.0, 0.5, 1.0],
                         ),
