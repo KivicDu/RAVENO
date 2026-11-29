@@ -718,6 +718,11 @@ class _MarqueCard extends StatelessWidget {
   }
 }
 
+/// How one photograph is hung on the wall. The label never moves; only the
+/// mounting does, so the room reads as an exhibition rather than four copies
+/// of the same full-screen card.
+enum _Presentation { matted, full, band, offset }
+
 /// One still from the supplied Ferrari archive. No invented specification —
 /// only the model, the year and the exact image the owner collected.
 class _GalleryPiece {
@@ -725,11 +730,13 @@ class _GalleryPiece {
     required this.model,
     required this.year,
     required this.image,
+    required this.presentation,
   });
 
   final String model;
   final String year;
   final String image;
+  final _Presentation presentation;
 }
 
 const _ferrariGallery = <_GalleryPiece>[
@@ -737,21 +744,25 @@ const _ferrariGallery = <_GalleryPiece>[
     model: '12Cilindri',
     year: '2024',
     image: 'assets/cars/Ferrari/Ferrari 12cilindri/imgs/ferrari-12cilindri-interior-cockpit-desk.png',
+    presentation: _Presentation.matted,
   ),
   _GalleryPiece(
     model: '296 GTS',
     year: '2022',
     image: 'assets/cars/Ferrari/Ferrari 296 GTS/imgs/ferrari-296-gts-intro-mob.jpeg',
+    presentation: _Presentation.full,
   ),
   _GalleryPiece(
     model: 'Daytona SP3',
     year: '2022',
     image: 'assets/cars/Ferrari/Ferrari Daytona SP3/imgs/ferrari-daytona-sp3-design-focus-1.jpeg',
+    presentation: _Presentation.band,
   ),
   _GalleryPiece(
     model: 'SF90 Stradale',
     year: '2019',
     image: 'assets/cars/Ferrari/Ferrari SF90 Stradale/imgs/5ceb99a880b248729778dd84-m-01-intro.jpeg',
+    presentation: _Presentation.offset,
   ),
 ];
 
@@ -774,7 +785,11 @@ class _Gallery extends StatelessWidget {
     // No heading. A gallery does not announce itself; the objects do.
     final walls = <Widget>[];
     for (final piece in _ferrariGallery) {
-      if (walls.isNotEmpty) walls.add(const SizedBox(height: Gap.s));
+      if (walls.isNotEmpty) {
+        walls.add(
+          SizedBox(key: Key('exhibit-gap-${walls.length}'), height: Gap.m),
+        );
+      }
       walls.add(
         _Exhibit(
           scroll: scroll,
@@ -782,6 +797,7 @@ class _Gallery extends StatelessWidget {
           image: piece.image,
           title: piece.model,
           detail: piece.year,
+          presentation: piece.presentation,
           onOpen: () => openScreen(context, _PrototypeViewer(piece: piece)),
         ),
       );
@@ -829,6 +845,7 @@ class _Exhibit extends StatefulWidget {
     required this.image,
     required this.title,
     required this.detail,
+    required this.presentation,
     required this.onOpen,
   });
 
@@ -837,6 +854,7 @@ class _Exhibit extends StatefulWidget {
   final String image;
   final String title;
   final String detail;
+  final _Presentation presentation;
   final VoidCallback onOpen;
 
   @override
@@ -852,6 +870,52 @@ class _ExhibitState extends State<_Exhibit> {
     final top = object.localToGlobal(Offset.zero).dy;
     final view = widget.viewportHeight;
     return ((view - top) / (view * 0.72)).clamp(0.0, 1.0).toDouble();
+  }
+
+  /// Four hangings, one label coordinate. The ground is the mat: nothing is
+  /// framed with a line or a card, the photograph simply sits differently.
+  Widget _imageLayer() {
+    final key = Key('exhibit-image-${widget.title}');
+    final image = Image.asset(
+      widget.image,
+      fit: BoxFit.cover,
+      alignment: widget.presentation == _Presentation.offset
+          ? Alignment.centerLeft
+          : Alignment.center,
+      semanticLabel: widget.title,
+    );
+
+    switch (widget.presentation) {
+      case _Presentation.full:
+        return Positioned.fill(key: key, child: image);
+      case _Presentation.matted:
+        return Positioned(
+          key: key,
+          left: Gap.gutter,
+          right: Gap.gutter,
+          top: 56,
+          bottom: 70,
+          child: image,
+        );
+      case _Presentation.band:
+        return Positioned(
+          key: key,
+          left: 0,
+          right: 0,
+          top: 100,
+          bottom: 130,
+          child: image,
+        );
+      case _Presentation.offset:
+        return Positioned(
+          key: key,
+          left: 0,
+          right: 70,
+          top: Gap.xl,
+          bottom: 56,
+          child: image,
+        );
+    }
   }
 
   @override
@@ -873,11 +937,7 @@ class _ExhibitState extends State<_Exhibit> {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.asset(
-                    widget.image,
-                    fit: BoxFit.cover,
-                    semanticLabel: widget.title,
-                  ),
+                  _imageLayer(),
                   // The side falloff protects the label without a card.
                   const DecoratedBox(
                     decoration: BoxDecoration(
@@ -909,6 +969,7 @@ class _ExhibitState extends State<_Exhibit> {
                     right: Gap.gutter,
                     bottom: Gap.xxl,
                     child: SizedBox(
+                      key: Key('exhibit-label-${widget.title}'),
                       width: 180,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

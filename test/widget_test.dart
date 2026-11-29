@@ -175,6 +175,33 @@ void main() {
     expect(year.style?.fontSize, 12);
     expect(year.style?.letterSpacing, isNull);
 
+    // Twelve pixels of wall between works. The label coordinate is identical
+    // on every wall, while each photograph is hung differently.
+    for (final index in [1, 3, 5]) {
+      final gap = tester.widget<SizedBox>(
+        find.byKey(Key('exhibit-gap-$index')),
+      );
+      expect(gap.height, Gap.m);
+    }
+
+    const names = ['12Cilindri', '296 GTS', 'Daytona SP3', 'SF90 Stradale'];
+    final hangings = <Size>[];
+    for (final name in names) {
+      final frame = find.ancestor(
+        of: find.byKey(Key('exhibit-label-$name')),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is SizedBox && widget.height == 520,
+        ),
+      );
+      expect(frame, findsOneWidget);
+      final wall = tester.getRect(frame);
+      final label = tester.getRect(find.byKey(Key('exhibit-label-$name')));
+      expect(label.right, closeTo(wall.right - Gap.gutter, 0.5));
+      expect(wall.bottom - label.bottom, closeTo(Gap.xxl, 0.5));
+      hangings.add(tester.getRect(find.byKey(Key('exhibit-image-$name'))).size);
+    }
+    expect(hangings.toSet().length, 4);
+
     expect(find.text('GT Silver Metallic'), findsNothing);
     expect(find.text('Porsche'), findsNothing);
     expect(find.text('A private automotive society.'), findsNothing);
