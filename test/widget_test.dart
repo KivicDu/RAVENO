@@ -17,9 +17,9 @@ void main() {
     // Continuous motion is intentional; advance it rather than settling it.
     await tester.pump(const Duration(milliseconds: 1600));
 
-    expect(find.text('RAVENO'), findsOneWidget);
-    expect(find.text('911 GT3 Touring · 2023'), findsOneWidget);
-    expect(find.text('The collection'), findsOneWidget);
+    expect(find.text('R'), findsOneWidget);
+    expect(find.text('RAVENO'), findsNothing);
+    expect(find.text('View the collection'), findsNothing);
 
     bool hasAsset(String asset) => find.byWidgetPredicate((widget) {
       if (widget is! Image || widget.image is! AssetImage) return false;
@@ -27,10 +27,25 @@ void main() {
     }).evaluate().isNotEmpty;
 
     expect(hasAsset('assets/images/hero_poster.png'), isTrue);
+
+    await tester.scrollUntilVisible(
+      find.text('The collection'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('The collection'), findsOneWidget);
     expect(
       hasAsset('assets/logos/SuperCar/Porsche/porsche-logo-2014-full.png'),
       isTrue,
     );
+    await tester.fling(
+      find.byType(PageView),
+      const Offset(-400, 0),
+      1000,
+    );
+    await tester.pump(const Duration(milliseconds: 800));
+    await tester.pump();
     expect(
       hasAsset(
         'assets/logos/SuperCar/Ferrari/ferrari-logo-2002-wordmark.png',
@@ -40,7 +55,7 @@ void main() {
 
     await tester.scrollUntilVisible(
       find.text('The automobiles'),
-      300,
+      400,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pump(const Duration(milliseconds: 300));

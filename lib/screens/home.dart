@@ -7,26 +7,35 @@ import 'package:video_player/video_player.dart';
 import '../data/vehicle.dart';
 import '../theme/raveno_theme.dart';
 import '../widgets/common.dart';
-import '../widgets/icons.dart';
 import 'forms.dart';
-import 'shell.dart';
 import 'vehicle_detail.dart';
 
 const _ivory = Color(0xFFF1EDE4);
 const _bronze = Color(0xFFC8B28B);
-const _heroVideo = 'assets/videos/Car_sideface.mp4';
-const _heroPoster = 'assets/images/hero_poster.png';
-const _showroom = 'assets/images/on_boarding-bg.jpg';
-const _logos = 'assets/logos';
 
-/// Frames taken from the supplied clips. Used only when the native player is
-/// unavailable, so the entry still moves instead of freezing on one still.
-const _heroFrames = [
-  _heroPoster,
+/// Four supplied clips play in order, then return to the first. The stills are
+/// frames from the same clips and only bridge a decoder failure or a reload.
+const _clips = [
+  'assets/videos/Car_sideface.mp4',
+  'assets/videos/Car_behindlightface.mp4',
+  'assets/videos/Car_backface.mp4',
+  'assets/videos/Car_highface.mp4',
+];
+const _posters = [
+  'assets/images/hero_poster.png',
   'assets/images/hero_frame_rear_light.png',
   'assets/images/hero_frame_back.png',
   'assets/images/hero_frame_high.png',
 ];
+const _showroom = 'assets/images/on_boarding-bg.jpg';
+const _logos = 'assets/logos';
+
+const _monogramStyle = TextStyle(
+  fontFamily: 'Cormorant',
+  fontSize: 96,
+  fontWeight: FontWeight.w500,
+  height: 1,
+);
 
 class _Marque {
   const _Marque({
@@ -106,19 +115,23 @@ class _HomeScreenState extends State<HomeScreen>
     with TickerProviderStateMixin, WidgetsBindingObserver {
   final _scroll = ScrollController();
   final _scrollValue = ValueNotifier<double>(0);
-  final _marquePages = PageController(viewportFraction: 0.86);
+  final _marquePages = PageController(viewportFraction: 1);
 
   late final AnimationController _intro = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1400),
+    duration: const Duration(milliseconds: 1200),
   )..forward();
   late final AnimationController _breath = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 12),
+    duration: const Duration(seconds: 14),
   )..repeat(reverse: true);
 
   VideoPlayerController? _video;
+  VoidCallback? _videoListener;
+  Timer? _fallbackTimer;
+  int _clipIndex = 0;
   bool _videoReady = false;
+  bool _advancing = false;
   bool _disposed = false;
 
   @override
@@ -126,28 +139,62 @@ class _HomeScreenState extends State<HomeScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _scroll.addListener(() => _scrollValue.value = _scroll.offset);
-    _prepareVideo();
+    // If the native player is unavailable, still let the four real frames
+    // rotate so the entrance never freezes on one image.
+    _fallbackTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (_disposed || !mounted || _videoReady) return;
+      setState(() => _clipIndex = (_clipIndex + 1) % _clips.length);
+    });
+    _prepareVideo(_clipIndex);
   }
 
-  Future<void> _prepareVideo() async {
-    final controller = VideoPlayerController.asset(_heroVideo);
+  Future<void> _prepareVideo(int index) async {
+    final controller = VideoPlayerController.asset(_clips[index]);
     _video = controller;
-    controller.addListener(_videoTick);
+    if (!mounted) return;
+    setState(() => _videoReady = false);
+
+    late final VoidCallback listener;
+    listener = () => _videoTick(controller, listener);
+    _videoListener = listener;
+    controller.addListener(listener);
+
     try {
       await controller.initialize();
-      if (_disposed || !mounted) return;
-      // Show the decoded frame as soon as it exists. If autoplay is blocked,
-      // the frame still reads as the hero rather than falling back to a poster.
+      if (_disposed || _video != controller || !mounted) return;
+      // Show the decoded frame immediately; autoplay may still be blocked.
       setState(() => _videoReady = true);
-      await controller.setLooping(true);
+      await controller.setLooping(false);
       await controller.play();
     } catch (_) {
-      // No platform player in widget tests; the poster remains.
+      // No platform player in widget tests. The matching still remains.
     }
   }
 
-  void _videoTick() {
-    if (!_disposed && mounted) setState(() {});
+  void _videoTick(VideoPlayerController controller, VoidCallback listener) {
+    if (_disposed || !mounted || _video != controller) return;
+    if (controller.value.hasError || controller.value.isCompleted) {
+      _advance(controller, listener);
+      return;
+    }
+    setState(() {});
+  }
+
+  void _advance(VideoPlayerController controller, VoidCallback listener) {
+    if (_advancing) return;
+    _advancing = true;
+    Future<void>.microtask(() async {
+      if (_disposed) return;
+      controller.removeListener(listener);
+      if (_videoListener == listener) _videoListener = null;
+      await controller.pause();
+      controller.dispose();
+      if (_video == controller) _video = null;
+      _clipIndex = (_clipIndex + 1) % _clips.length;
+      if (mounted) setState(() => _videoReady = false);
+      await _prepareVideo(_clipIndex);
+      _advancing = false;
+    });
   }
 
   @override
@@ -165,7 +212,9 @@ class _HomeScreenState extends State<HomeScreen>
   void dispose() {
     _disposed = true;
     WidgetsBinding.instance.removeObserver(this);
-    _video?.removeListener(_videoTick);
+    _fallbackTimer?.cancel();
+    final listener = _videoListener;
+    if (listener != null) _video?.removeListener(listener);
     _video?.dispose();
     _scroll.dispose();
     _scrollValue.dispose();
@@ -173,14 +222,6 @@ class _HomeScreenState extends State<HomeScreen>
     _intro.dispose();
     _breath.dispose();
     super.dispose();
-  }
-
-  void _scrollToCollection(double heroHeight) {
-    _scroll.animateTo(
-      heroHeight,
-      duration: const Duration(milliseconds: 800),
-      curve: Curves.easeOutCubic,
-    );
   }
 
   void _openMarque(_Marque marque) {
@@ -197,86 +238,60 @@ class _HomeScreenState extends State<HomeScreen>
 
   @override
   Widget build(BuildContext context) {
-    final heroHeight = MediaQuery.sizeOf(context).height * 0.94;
+    final heroHeight = MediaQuery.sizeOf(context).height;
 
     return Scaffold(
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          CustomScrollView(
-            controller: _scroll,
-            slivers: [
-              SliverToBoxAdapter(
-                child: _Hero(
-                  height: heroHeight,
-                  scroll: _scrollValue,
-                  intro: _intro,
-                  breath: _breath,
-                  video: _videoReady ? _video : null,
-                  onCollection: () => _scrollToCollection(heroHeight),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: _MarqueRail(
-                  controller: _marquePages,
-                  onOpen: _openMarque,
-                ),
-              ),
-              SliverToBoxAdapter(child: _Magazine(scroll: _scrollValue)),
-              const SliverToBoxAdapter(child: SizedBox(height: Gap.xxxl)),
-            ],
-          ),
-          SafeArea(
-            child: Align(
-              alignment: Alignment.topRight,
-              child: Padding(
-                padding: const EdgeInsets.only(right: Gap.gutter - 8),
-                child: CircleIconButton(
-                  icon: RIconType.profile,
-                  semanticLabel: 'Profile',
-                  background: Colors.transparent,
-                  onPressed: () => goToTab(context, Tabs.profile),
-                ),
-              ),
+      body: CustomScrollView(
+        controller: _scroll,
+        slivers: [
+          SliverToBoxAdapter(
+            child: _Hero(
+              height: heroHeight,
+              scroll: _scrollValue,
+              intro: _intro,
+              breath: _breath,
+              clipIndex: _clipIndex,
+              video: _videoReady ? _video : null,
             ),
           ),
+          SliverToBoxAdapter(
+            child: _MarqueRail(
+              controller: _marquePages,
+              onOpen: _openMarque,
+            ),
+          ),
+          SliverToBoxAdapter(child: _Magazine(scroll: _scrollValue)),
+          const SliverToBoxAdapter(child: SizedBox(height: Gap.xxxl)),
         ],
       ),
     );
   }
 }
 
-/// The moving car is the only statement here. Everything else is reduced to
-/// one line of identity and one way forward.
+/// One moving frame and one mark. No caption, no action, no chrome.
 class _Hero extends StatelessWidget {
   const _Hero({
     required this.height,
     required this.scroll,
     required this.intro,
     required this.breath,
+    required this.clipIndex,
     required this.video,
-    required this.onCollection,
   });
 
   final double height;
   final ValueNotifier<double> scroll;
   final Animation<double> intro;
   final Animation<double> breath;
+  final int clipIndex;
   final VideoPlayerController? video;
-  final VoidCallback onCollection;
-
-  Animation<double> _reveal(double start, double end) => CurvedAnimation(
-    parent: intro,
-    curve: Interval(start, end, curve: Curves.easeOutCubic),
-  );
 
   @override
   Widget build(BuildContext context) {
-    const wordmark = 'RAVENO';
-    const automobile = '911 GT3 Touring · 2023';
-    final first = _reveal(0.05, 0.42);
-    final second = _reveal(0.24, 0.62);
-    final third = _reveal(0.44, 0.82);
+    final reveal = CurvedAnimation(
+      parent: intro,
+      curve: const Interval(0.15, 0.7, curve: Curves.easeOutCubic),
+    );
 
     return ValueListenableBuilder<double>(
       valueListenable: scroll,
@@ -284,145 +299,81 @@ class _Hero extends StatelessWidget {
         final progress = (offset / height).clamp(0.0, 1.0).toDouble();
         return SizedBox(
           height: height,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Transform.translate(
-                offset: Offset(0, -offset * 0.22),
-                child: Opacity(
-                  opacity: 1 - progress * 0.4,
-                  child: AnimatedBuilder(
-                    animation: breath,
-                    builder: (context, _) => Transform.scale(
-                      scale: 1.02 + breath.value * 0.04,
-                      child: _HeroVisual(video: video),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Transform.translate(
+                  offset: Offset(0, -offset * 0.2),
+                  child: Opacity(
+                    opacity: 1 - progress * 0.35,
+                    child: AnimatedBuilder(
+                      animation: breath,
+                      builder: (context, _) => Transform.scale(
+                        scale: 1.02 + breath.value * 0.04,
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 600),
+                          switchInCurve: Curves.easeOut,
+                          switchOutCurve: Curves.easeIn,
+                          child: _HeroVisual(
+                            key: ValueKey<int>(clipIndex),
+                            video: video,
+                            poster: _posters[clipIndex],
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                    colors: [
-                      Color(0xA6080908),
-                      Color(0x2B080908),
-                      Color(0x00000000),
-                    ],
-                    stops: [0.0, 0.42, 1.0],
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color(0x3D08090A),
+                        Color(0x00000000),
+                        Color(0xE608090A),
+                      ],
+                      stops: [0.0, 0.42, 1.0],
+                    ),
                   ),
                 ),
-              ),
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Color(0x2B080908),
-                      Color(0x00000000),
-                      Color(0xE6080908),
-                    ],
-                    stops: [0.0, 0.44, 1.0],
-                  ),
-                ),
-              ),
-              const CustomPaint(painter: _VignettePainter()),
-              Transform.translate(
-                offset: Offset(0, progress * 64),
-                child: Opacity(
-                  opacity: 1 - progress,
-                  child: SafeArea(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        Gap.gutter,
-                        0,
-                        Gap.gutter,
-                        Gap.xxxl,
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          AnimatedBuilder(
-                            animation: first,
+                Transform.translate(
+                  offset: Offset(0, progress * 60),
+                  child: Opacity(
+                    opacity: 1 - progress,
+                    child: SafeArea(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          Gap.gutter,
+                          0,
+                          Gap.gutter,
+                          Gap.xxxl,
+                        ),
+                        child: Align(
+                          alignment: Alignment.bottomLeft,
+                          child: AnimatedBuilder(
+                            animation: reveal,
                             builder: (context, _) => Opacity(
-                              opacity: first.value,
-                              child: Transform.translate(
-                                offset: Offset(0, 16 * (1 - first.value)),
+                              opacity: reveal.value,
+                              child: Transform.scale(
+                                scale: 0.94 + reveal.value * 0.06,
                                 child: Text(
-                                  wordmark,
-                                  style: RavenoText.wordmark.copyWith(
-                                    fontSize: 40,
-                                    letterSpacing: 14 - first.value * 4,
-                                    color: _ivory,
+                                  'R',
+                                  style: _monogramStyle.copyWith(
+                                    color: _bronze,
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                          const SizedBox(height: Gap.s),
-                          AnimatedBuilder(
-                            animation: second,
-                            builder: (context, _) => Opacity(
-                              opacity: second.value * 0.92,
-                              child: Transform.translate(
-                                offset: Offset(0, 12 * (1 - second.value)),
-                                child: const Text(
-                                  automobile,
-                                  style: TextStyle(
-                                    fontFamily: 'Cormorant',
-                                    fontSize: 25,
-                                    color: _ivory,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: Gap.xxl),
-                          AnimatedBuilder(
-                            animation: third,
-                            builder: (context, _) => Opacity(
-                              opacity: third.value,
-                              child: Transform.translate(
-                                offset: Offset(0, 10 * (1 - third.value)),
-                                child: Semantics(
-                                  button: true,
-                                  label: 'View the collection',
-                                  onTap: onCollection,
-                                  child: GestureDetector(
-                                    onTap: onCollection,
-                                    child: const Padding(
-                                      padding: EdgeInsets.symmetric(
-                                        vertical: Gap.s,
-                                      ),
-                                      child: Text(
-                                        'View the collection',
-                                        style: TextStyle(
-                                          fontFamily: 'Inter',
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w500,
-                                          letterSpacing: 1.1,
-                                          color: _bronze,
-                                          decoration: TextDecoration.underline,
-                                          decorationColor: Color(0x66C8B28B),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
         );
       },
     );
@@ -430,15 +381,24 @@ class _Hero extends StatelessWidget {
 }
 
 class _HeroVisual extends StatelessWidget {
-  const _HeroVisual({required this.video});
+  const _HeroVisual({
+    super.key,
+    required this.video,
+    required this.poster,
+  });
 
   final VideoPlayerController? video;
+  final String poster;
 
   @override
   Widget build(BuildContext context) {
     final controller = video;
     if (controller == null || !controller.value.isInitialized) {
-      return const _MotionStills();
+      return Image.asset(
+        poster,
+        fit: BoxFit.cover,
+        semanticLabel: 'An automobile in motion',
+      );
     }
     return FittedBox(
       fit: BoxFit.cover,
@@ -452,54 +412,8 @@ class _HeroVisual extends StatelessWidget {
   }
 }
 
-class _MotionStills extends StatefulWidget {
-  const _MotionStills();
-
-  @override
-  State<_MotionStills> createState() => _MotionStillsState();
-}
-
-class _MotionStillsState extends State<_MotionStills> {
-  final _pages = PageController();
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (!_pages.hasClients) return;
-      final page = (_pages.page?.round() ?? 0) + 1;
-      _pages.animateTo(
-        (page % _heroFrames.length).toDouble(),
-        duration: const Duration(milliseconds: 1400),
-        curve: Curves.easeInOutCubic,
-      );
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    _pages.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return PageView.builder(
-      controller: _pages,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: _heroFrames.length,
-      itemBuilder: (context, index) => Image.asset(
-        _heroFrames[index],
-        fit: BoxFit.cover,
-        semanticLabel: 'An automobile in motion',
-      ),
-    );
-  }
-}
-
-/// The logo is the subject; the automobile is only atmosphere behind it.
+/// A closed chapter: one marque fills the frame. The car behind is blurred;
+/// the supplied logo is the only sharp thing on the page.
 class _MarqueRail extends StatelessWidget {
   const _MarqueRail({
     required this.controller,
@@ -517,15 +431,15 @@ class _MarqueRail extends StatelessWidget {
         const Padding(
           padding: EdgeInsets.fromLTRB(
             Gap.gutter,
-            Gap.xxxl,
+            Gap.xxxl + Gap.l,
             Gap.gutter,
-            Gap.l,
+            Gap.xl,
           ),
           child: Text(
             'The collection',
             style: TextStyle(
               fontFamily: 'Cormorant',
-              fontSize: 34,
+              fontSize: 46,
               color: _ivory,
             ),
           ),
@@ -537,128 +451,89 @@ class _MarqueRail extends StatelessWidget {
                 ? (controller.page ?? 0.0).toDouble()
                 : 0.0;
             return SizedBox(
-              height: 460,
+              height: 520,
               child: PageView.builder(
                 controller: controller,
                 itemCount: _marques.length,
                 itemBuilder: (context, index) {
                   final side = (index - current).clamp(-1.0, 1.0).toDouble();
-                  final amount = side.abs();
                   final marque = _marques[index];
-                  return Transform(
-                    transform: Matrix4.identity()
-                      ..setEntry(3, 2, 0.0014)
-                      ..rotateY(side * -0.05)
-                      ..multiply(
-                        Matrix4.diagonal3Values(
-                          1 - amount * 0.03,
-                          1 - amount * 0.03,
-                          1,
-                        ),
-                      ),
-                    alignment: Alignment.center,
-                    child: Opacity(
-                      opacity: 1 - amount * 0.22,
-                      child: _MarqueCard(
-                        marque: marque,
-                        shift: side,
-                        amount: amount,
-                        onTap: () => onOpen(marque),
-                      ),
-                    ),
+                  return _MarquePage(
+                    marque: marque,
+                    shift: side,
+                    onTap: () => onOpen(marque),
                   );
                 },
               ),
             );
           },
         ),
+        const SizedBox(height: Gap.xxl),
       ],
     );
   }
 }
 
-class _MarqueCard extends StatelessWidget {
-  const _MarqueCard({
+class _MarquePage extends StatelessWidget {
+  const _MarquePage({
     required this.marque,
     required this.shift,
-    required this.amount,
     required this.onTap,
   });
 
   final _Marque marque;
   final double shift;
-  final double amount;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final background = marque.vehicle?.heroImage ?? _showroom;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Gap.s),
-      child: Semantics(
-        button: true,
-        label: marque.name,
+    return Semantics(
+      button: true,
+      label: marque.name,
+      onTap: onTap,
+      child: GestureDetector(
         onTap: onTap,
-        child: GestureDetector(
-          onTap: onTap,
-          child: ClipRRect(
-            borderRadius: const BorderRadius.all(Radius.circular(2)),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                ImageFiltered(
-                  imageFilter: ui.ImageFilter.blur(
-                    sigmaX: 17 + amount * 5,
-                    sigmaY: 17 + amount * 5,
-                  ),
-                  child: Transform.scale(
-                    scale: 1.12,
-                    child: Transform.translate(
-                      offset: Offset(shift * 20, 0),
-                      child: Image.asset(
-                        background,
-                        fit: BoxFit.cover,
-                        semanticLabel: marque.vehicle?.fullName,
-                      ),
-                    ),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ImageFiltered(
+              imageFilter: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+              child: Transform.scale(
+                scale: 1.16,
+                child: Transform.translate(
+                  offset: Offset(shift * 26, 0),
+                  child: Image.asset(
+                    background,
+                    fit: BoxFit.cover,
+                    semanticLabel: marque.vehicle?.fullName,
                   ),
                 ),
-                const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Color(0x66080908),
-                        Color(0x1F080908),
-                        Color(0xCC080908),
-                      ],
-                      stops: [0.0, 0.48, 1.0],
-                    ),
-                  ),
-                ),
-                Center(
-                  child: Transform.translate(
-                    offset: Offset(shift * -10, 0),
-                    child: Image.asset(
-                      marque.logo,
-                      width: 220,
-                      fit: BoxFit.contain,
-                      semanticLabel: marque.name,
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
+            const DecoratedBox(
+              decoration: BoxDecoration(color: Color(0xB308090A)),
+            ),
+            Center(
+              child: Transform.translate(
+                offset: Offset(shift * -14, 0),
+                child: Image.asset(
+                  marque.logo,
+                  width: 240,
+                  fit: BoxFit.contain,
+                  semanticLabel: marque.name,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-/// Two spreads, built as photographs with type sitting on them rather than
-/// cards with captions underneath. The type reveals as the spread enters.
+/// Editorial spreads: edge-to-edge photographs, type set into the image, no
+/// cards, no labels, no counters. Everything is deliberate and enclosed.
 class _Magazine extends StatelessWidget {
   const _Magazine({required this.scroll});
 
@@ -672,15 +547,15 @@ class _Magazine extends StatelessWidget {
         const Padding(
           padding: EdgeInsets.fromLTRB(
             Gap.gutter,
-            Gap.xxxl,
+            Gap.xxl,
             Gap.gutter,
-            Gap.l,
+            Gap.xl,
           ),
           child: Text(
             'The automobiles',
             style: TextStyle(
               fontFamily: 'Cormorant',
-              fontSize: 34,
+              fontSize: 46,
               color: _ivory,
             ),
           ),
@@ -693,6 +568,7 @@ class _Magazine extends StatelessWidget {
           vehicle: porsche,
           alignRight: false,
         ),
+        const SizedBox(height: Gap.s),
         _Spread(
           scroll: scroll,
           image: ferrari.threeDImage,
@@ -735,7 +611,7 @@ class _SpreadState extends State<_Spread> {
     if (object is! RenderBox) return 0;
     final top = object.localToGlobal(Offset.zero).dy;
     final screen = MediaQuery.sizeOf(context).height;
-    return ((screen - top) / (screen * 0.7)).clamp(0.0, 1.0).toDouble();
+    return ((screen - top) / (screen * 0.72)).clamp(0.0, 1.0).toDouble();
   }
 
   @override
@@ -744,84 +620,80 @@ class _SpreadState extends State<_Spread> {
       valueListenable: widget.scroll,
       builder: (context, _, _) {
         final value = Curves.easeOutCubic.transform(_progress(context));
-        final cross = widget.alignRight ? CrossAxisAlignment.end : CrossAxisAlignment.start;
-        final aligned = widget.alignRight ? Alignment.centerRight : Alignment.centerLeft;
+        final cross = widget.alignRight
+            ? CrossAxisAlignment.end
+            : CrossAxisAlignment.start;
+        final from = widget.alignRight
+            ? Alignment.centerRight
+            : Alignment.centerLeft;
 
-        return Padding(
+        return SizedBox(
           key: _key,
-          padding: const EdgeInsets.fromLTRB(
-            Gap.gutter,
-            Gap.xl,
-            Gap.gutter,
-            0,
-          ),
+          height: 520,
           child: Opacity(
             opacity: value,
             child: Transform.translate(
-              offset: Offset(0, 38 * (1 - value)),
+              offset: Offset(0, 40 * (1 - value)),
               child: GestureDetector(
                 onTap: () => openScreen(
                   context,
                   VehicleDetailScreen(widget.vehicle),
                 ),
-                child: ClipRRect(
-                  borderRadius: const BorderRadius.all(Radius.circular(2)),
-                  child: SizedBox(
-                    height: 400,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        Transform.scale(
-                          scale: 1.06 - 0.06 * value,
-                          child: Image.asset(
-                            widget.image,
-                            fit: BoxFit.cover,
-                            semanticLabel: widget.title,
-                          ),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Transform.scale(
+                      scale: 1.06 - 0.06 * value,
+                      child: Image.asset(
+                        widget.image,
+                        fit: BoxFit.cover,
+                        semanticLabel: widget.title,
+                      ),
+                    ),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: from,
+                          end: widget.alignRight
+                              ? Alignment.centerLeft
+                              : Alignment.centerRight,
+                          colors: [
+                            const Color(0xE608090A),
+                            const Color(0x1A08090A),
+                            const Color(0x00000000),
+                          ],
+                          stops: const [0.0, 0.5, 1.0],
                         ),
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: aligned,
-                              end: widget.alignRight
-                                  ? Alignment.centerLeft
-                                  : Alignment.centerRight,
-                              colors: [
-                                const Color(0xD9080908),
-                                const Color(0x1A080908),
-                                const Color(0x00000000),
-                              ],
-                              stops: const [0.0, 0.55, 1.0],
+                      ),
+                    ),
+                    Positioned(
+                      left: widget.alignRight ? null : Gap.gutter,
+                      right: widget.alignRight ? Gap.gutter : null,
+                      bottom: Gap.xxl,
+                      child: Column(
+                        crossAxisAlignment: cross,
+                        children: [
+                          Text(
+                            widget.title,
+                            style: RavenoText.title.copyWith(
+                              fontSize: 40,
+                              color: _ivory,
                             ),
                           ),
-                        ),
-                        Positioned(
-                          left: widget.alignRight ? null : Gap.l,
-                          right: widget.alignRight ? Gap.l : null,
-                          bottom: Gap.l,
-                          child: Column(
-                            crossAxisAlignment: cross,
-                            children: [
-                              Text(
-                                widget.title,
-                                style: RavenoText.title.copyWith(
-                                  color: _ivory,
-                                ),
-                              ),
-                              const SizedBox(height: Gap.xs),
-                              Text(
-                                widget.detail,
-                                style: RavenoText.caption,
-                                textAlign: widget.alignRight
-                                    ? TextAlign.right
-                                    : TextAlign.left,
-                              ),
-                            ],
+                          const SizedBox(height: Gap.s),
+                          Text(
+                            widget.detail,
+                            style: RavenoText.caption.copyWith(
+                              color: _bronze.withValues(alpha: 0.8),
+                            ),
+                            textAlign: widget.alignRight
+                                ? TextAlign.right
+                                : TextAlign.left,
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ),
             ),
@@ -830,30 +702,4 @@ class _SpreadState extends State<_Spread> {
       },
     );
   }
-}
-
-class _VignettePainter extends CustomPainter {
-  const _VignettePainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = RadialGradient(
-          center: const Alignment(0.5, 0.44),
-          radius: 0.95,
-          colors: [
-            const Color(0x00000000),
-            const Color(0x1A050607),
-            const Color(0x73050707),
-          ],
-          stops: const [0.42, 0.76, 1.0],
-        ).createShader(rect),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _VignettePainter oldDelegate) => false;
 }
