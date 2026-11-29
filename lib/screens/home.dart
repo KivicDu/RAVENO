@@ -718,6 +718,43 @@ class _MarqueCard extends StatelessWidget {
   }
 }
 
+/// One still from the supplied Ferrari archive. No invented specification —
+/// only the model, the year and the exact image the owner collected.
+class _GalleryPiece {
+  const _GalleryPiece({
+    required this.model,
+    required this.year,
+    required this.image,
+  });
+
+  final String model;
+  final String year;
+  final String image;
+}
+
+const _ferrariGallery = <_GalleryPiece>[
+  _GalleryPiece(
+    model: '12Cilindri',
+    year: '2024',
+    image: 'assets/cars/Ferrari/Ferrari 12cilindri/imgs/ferrari-12cilindri-interior-cockpit-desk.png',
+  ),
+  _GalleryPiece(
+    model: '296 GTS',
+    year: '2022',
+    image: 'assets/cars/Ferrari/Ferrari 296 GTS/imgs/ferrari-296-gts-intro-mob.jpeg',
+  ),
+  _GalleryPiece(
+    model: 'Daytona SP3',
+    year: '2022',
+    image: 'assets/cars/Ferrari/Ferrari Daytona SP3/imgs/ferrari-daytona-sp3-design-focus-1.jpeg',
+  ),
+  _GalleryPiece(
+    model: 'SF90 Stradale',
+    year: '2019',
+    image: 'assets/cars/Ferrari/Ferrari SF90 Stradale/imgs/5ceb99a880b248729778dd84-m-01-intro.jpeg',
+  ),
+];
+
 /// A gallery, not a market: full-bleed photographs with only the model and its
 /// year left on the wall. No marque, no price, no condition, no call to action —
 /// the object is expected to justify itself.
@@ -735,27 +772,52 @@ class _Gallery extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // No heading. A gallery does not announce itself; the objects do.
+    final walls = <Widget>[];
+    for (final piece in _ferrariGallery) {
+      if (walls.isNotEmpty) walls.add(const SizedBox(height: Gap.s));
+      walls.add(
+        _Exhibit(
+          scroll: scroll,
+          viewportHeight: viewportHeight,
+          image: piece.image,
+          title: piece.model,
+          detail: piece.year,
+          onOpen: () => openScreen(context, _PrototypeViewer(piece: piece)),
+        ),
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _Exhibit(
-          scroll: scroll,
-          viewportHeight: viewportHeight,
-          image: porsche.gallery.last.image,
-          title: porsche.model,
-          detail: porsche.year.toString(),
-          vehicle: porsche,
+      children: walls,
+    );
+  }
+}
+
+/// A quiet place to step closer to one photograph. Tapping anywhere returns
+/// to the wall; no specifications are invented for this prototype.
+class _PrototypeViewer extends StatelessWidget {
+  const _PrototypeViewer({required this.piece});
+
+  final _GalleryPiece piece;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: HomeFrameMetrics.ground,
+      body: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => Navigator.of(context).pop(),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.asset(
+              piece.image,
+              fit: BoxFit.contain,
+              semanticLabel: piece.model,
+            ),
+          ],
         ),
-        const SizedBox(height: Gap.s),
-        _Exhibit(
-          scroll: scroll,
-          viewportHeight: viewportHeight,
-          image: ferrari.threeDImage,
-          title: ferrari.model,
-          detail: ferrari.year.toString(),
-          vehicle: ferrari,
-        ),
-      ],
+      ),
     );
   }
 }
@@ -767,7 +829,7 @@ class _Exhibit extends StatefulWidget {
     required this.image,
     required this.title,
     required this.detail,
-    required this.vehicle,
+    required this.onOpen,
   });
 
   final ValueNotifier<double> scroll;
@@ -775,7 +837,7 @@ class _Exhibit extends StatefulWidget {
   final String image;
   final String title;
   final String detail;
-  final Vehicle vehicle;
+  final VoidCallback onOpen;
 
   @override
   State<_Exhibit> createState() => _ExhibitState();
@@ -807,8 +869,7 @@ class _ExhibitState extends State<_Exhibit> {
           child: Opacity(
             opacity: value,
             child: GestureDetector(
-              onTap: () =>
-                  openScreen(context, VehicleDetailScreen(widget.vehicle)),
+              onTap: widget.onOpen,
               child: Stack(
                 fit: StackFit.expand,
                 children: [

@@ -24,6 +24,12 @@ flutter:
   assets:
     - assets/images/
     - assets/videos/
+    # Prototype Ferrari gallery: only the four selected stills are bundled;
+    # the supplied archive itself is left untouched.
+    - assets/cars/Ferrari/Ferrari 12cilindri/imgs/ferrari-12cilindri-interior-cockpit-desk.png
+    - assets/cars/Ferrari/Ferrari 296 GTS/imgs/ferrari-296-gts-intro-mob.jpeg
+    - assets/cars/Ferrari/Ferrari Daytona SP3/imgs/ferrari-daytona-sp3-design-focus-1.jpeg
+    - assets/cars/Ferrari/Ferrari SF90 Stradale/imgs/5ceb99a880b248729778dd84-m-01-intro.jpeg
     - assets/logos/Boutique/Apollo Automobil/apollo-logo-2016.png
     - assets/logos/Boutique/Czinger/czinger-logo-2019.png
     - assets/logos/Boutique/De Tomaso/de-tomaso-logo-2022.png

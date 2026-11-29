@@ -120,7 +120,7 @@ void main() {
     expect(find.byKey(const Key('gallery-threshold')), findsOneWidget);
 
     await tester.scrollUntilVisible(
-      find.text('911 GT3 Touring'),
+      find.text('12Cilindri'),
       400,
       scrollable: find.byType(Scrollable).first,
     );
@@ -128,17 +128,49 @@ void main() {
     // A gallery, not a market: no heading, no marque, no colour, no CTA.
     expect(find.text('The automobiles'), findsNothing);
     expect(find.text('THE LEDGER'), findsNothing);
-    expect(find.text('911 GT3 Touring'), findsOneWidget);
-    expect(find.text('2023'), findsOneWidget);
+    expect(find.text('12Cilindri'), findsOneWidget);
+    expect(find.text('296 GTS'), findsOneWidget);
+    expect(find.text('Daytona SP3'), findsOneWidget);
+    expect(find.text('SF90 Stradale'), findsOneWidget);
+    expect(find.text('2024'), findsOneWidget);
+    expect(find.text('2022'), findsNWidgets(2));
+    expect(find.text('2019'), findsOneWidget);
+
+    // The four exact stills from the owner's Ferrari archive are the only
+    // images on the wall; no inventory data is invented for this prototype.
+    expect(
+      hasAsset(
+        'assets/cars/Ferrari/Ferrari 12cilindri/imgs/ferrari-12cilindri-interior-cockpit-desk.png',
+      ),
+      isTrue,
+    );
+    expect(
+      hasAsset(
+        'assets/cars/Ferrari/Ferrari 296 GTS/imgs/ferrari-296-gts-intro-mob.jpeg',
+      ),
+      isTrue,
+    );
+    expect(
+      hasAsset(
+        'assets/cars/Ferrari/Ferrari Daytona SP3/imgs/ferrari-daytona-sp3-design-focus-1.jpeg',
+      ),
+      isTrue,
+    );
+    expect(
+      hasAsset(
+        'assets/cars/Ferrari/Ferrari SF90 Stradale/imgs/5ceb99a880b248729778dd84-m-01-intro.jpeg',
+      ),
+      isTrue,
+    );
 
     // Wall-card type: neutral sans, 15/12, regular weight, no italic curves,
     // no retail tracking. The register hands over through a dark threshold.
-    final model = tester.widget<Text>(find.text('911 GT3 Touring'));
+    final model = tester.widget<Text>(find.text('12Cilindri'));
     expect(model.style?.fontFamily, 'Inter');
     expect(model.style?.fontSize, 15);
     expect(model.style?.fontWeight, FontWeight.w500);
     expect(model.style?.fontStyle, isNot(FontStyle.italic));
-    final year = tester.widget<Text>(find.text('2023'));
+    final year = tester.widget<Text>(find.text('2024'));
     expect(year.style?.fontFamily, 'Inter');
     expect(year.style?.fontSize, 12);
     expect(year.style?.letterSpacing, isNull);
