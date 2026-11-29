@@ -112,6 +112,14 @@ void main() {
     );
 
     await tester.scrollUntilVisible(
+      find.byKey(const Key('gallery-threshold')),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byKey(const Key('gallery-threshold')), findsOneWidget);
+
+    await tester.scrollUntilVisible(
       find.text('911 GT3 Touring'),
       400,
       scrollable: find.byType(Scrollable).first,
@@ -122,6 +130,19 @@ void main() {
     expect(find.text('THE LEDGER'), findsNothing);
     expect(find.text('911 GT3 Touring'), findsOneWidget);
     expect(find.text('2023'), findsOneWidget);
+
+    // Wall-card type: neutral sans, 15/12, regular weight, no italic curves,
+    // no retail tracking. The register hands over through a dark threshold.
+    final model = tester.widget<Text>(find.text('911 GT3 Touring'));
+    expect(model.style?.fontFamily, 'Inter');
+    expect(model.style?.fontSize, 15);
+    expect(model.style?.fontWeight, FontWeight.w500);
+    expect(model.style?.fontStyle, isNot(FontStyle.italic));
+    final year = tester.widget<Text>(find.text('2023'));
+    expect(year.style?.fontFamily, 'Inter');
+    expect(year.style?.fontSize, 12);
+    expect(year.style?.letterSpacing, isNull);
+
     expect(find.text('GT Silver Metallic'), findsNothing);
     expect(find.text('Porsche'), findsNothing);
     expect(find.text('A private automotive society.'), findsNothing);

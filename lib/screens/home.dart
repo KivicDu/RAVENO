@@ -84,9 +84,13 @@ abstract final class HomeFrameMetrics {
   /// the collection fields. Three near-blacks produced a visible seam.
   static const ground = Color(0xFF050607);
 
-  /// No empty runway between chapters: the next frame starts on the exact
-  /// pixel where the previous one ends.
+  /// No empty runway between the film and the marque register: the collection
+  /// starts on the exact pixel where the film ends.
   static const double chapterGap = 0.0;
+
+  /// A short, unlit breath before the gallery. The last Fluid Field dissolves
+  /// into this ground, then the first photograph rises out of the same colour.
+  static const double galleryThreshold = Gap.xl;
 }
 
 class _Marque {
@@ -368,7 +372,23 @@ class _HomeScreenState extends State<HomeScreen>
               );
             },
           ),
-          SliverToBoxAdapter(child: _Gallery(scroll: _scrollValue)),
+          SliverToBoxAdapter(
+            child: SizedBox(
+              key: const Key('gallery-threshold'),
+              height: HomeFrameMetrics.galleryThreshold,
+              child: const ColoredBox(color: HomeFrameMetrics.ground),
+            ),
+          ),
+          SliverLayoutBuilder(
+            builder: (context, sliver) {
+              return SliverToBoxAdapter(
+                child: _Gallery(
+                  scroll: _scrollValue,
+                  viewportHeight: sliver.viewportMainAxisExtent,
+                ),
+              );
+            },
+          ),
           const SliverToBoxAdapter(child: SizedBox(height: Gap.xxxl)),
         ],
       ),
@@ -606,6 +626,24 @@ class _CollectionFrame extends StatelessWidget {
                 ),
               ),
             ),
+            // The register closes the same way: the field dissolves into the
+            // shared ground before the gallery threshold, so leaving the
+            // marques never feels like cutting to a different surface.
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              height: constraints.maxHeight * 0.28,
+              child: const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x00050607), Color(0xFF050607)],
+                  ),
+                ),
+              ),
+            ),
             // No masthead at all. In a private room the badge is enough;
             // any caption turns the marque into an inventory item.
           ],
@@ -683,10 +721,16 @@ class _MarqueCard extends StatelessWidget {
 /// A gallery, not a market: full-bleed photographs with only the model and its
 /// year left on the wall. No marque, no price, no condition, no call to action —
 /// the object is expected to justify itself.
+///
+/// The label follows museum wall-card conventions: one neutral sans-serif, a
+/// quiet title, the year beneath it, flush left in a fixed invisible column,
+/// always at the lower right of the work. Cormorant is too curvy at this scale,
+/// so Inter carries the label instead.
 class _Gallery extends StatelessWidget {
-  const _Gallery({required this.scroll});
+  const _Gallery({required this.scroll, required this.viewportHeight});
 
   final ValueNotifier<double> scroll;
+  final double viewportHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -696,20 +740,20 @@ class _Gallery extends StatelessWidget {
       children: [
         _Exhibit(
           scroll: scroll,
+          viewportHeight: viewportHeight,
           image: porsche.gallery.last.image,
           title: porsche.model,
           detail: porsche.year.toString(),
           vehicle: porsche,
-          alignRight: false,
         ),
         const SizedBox(height: Gap.s),
         _Exhibit(
           scroll: scroll,
+          viewportHeight: viewportHeight,
           image: ferrari.threeDImage,
           title: ferrari.model,
           detail: ferrari.year.toString(),
           vehicle: ferrari,
-          alignRight: true,
         ),
       ],
     );
@@ -719,19 +763,19 @@ class _Gallery extends StatelessWidget {
 class _Exhibit extends StatefulWidget {
   const _Exhibit({
     required this.scroll,
+    required this.viewportHeight,
     required this.image,
     required this.title,
     required this.detail,
     required this.vehicle,
-    required this.alignRight,
   });
 
   final ValueNotifier<double> scroll;
+  final double viewportHeight;
   final String image;
   final String title;
   final String detail;
   final Vehicle vehicle;
-  final bool alignRight;
 
   @override
   State<_Exhibit> createState() => _ExhibitState();
@@ -740,12 +784,12 @@ class _Exhibit extends StatefulWidget {
 class _ExhibitState extends State<_Exhibit> {
   final _key = GlobalKey();
 
-  double _progress(BuildContext context) {
+  double _progress() {
     final object = _key.currentContext?.findRenderObject();
     if (object is! RenderBox) return 0;
     final top = object.localToGlobal(Offset.zero).dy;
-    final screen = MediaQuery.sizeOf(context).height;
-    return ((screen - top) / (screen * 0.72)).clamp(0.0, 1.0).toDouble();
+    final view = widget.viewportHeight;
+    return ((view - top) / (view * 0.72)).clamp(0.0, 1.0).toDouble();
   }
 
   @override
@@ -753,82 +797,87 @@ class _ExhibitState extends State<_Exhibit> {
     return ValueListenableBuilder<double>(
       valueListenable: widget.scroll,
       builder: (context, _, _) {
-        final value = Curves.easeOutCubic.transform(_progress(context));
-        final cross = widget.alignRight
-            ? CrossAxisAlignment.end
-            : CrossAxisAlignment.start;
-        final from = widget.alignRight
-            ? Alignment.centerRight
-            : Alignment.centerLeft;
+        // A dissolve, not a slide: the photograph arrives out of the shared
+        // ground and keeps still once it is on the wall.
+        final value = Curves.easeInOutSine.transform(_progress());
 
         return SizedBox(
           key: _key,
           height: 520,
           child: Opacity(
             opacity: value,
-            child: Transform.translate(
-              offset: Offset(0, 40 * (1 - value)),
-              child: GestureDetector(
-                onTap: () =>
-                    openScreen(context, VehicleDetailScreen(widget.vehicle)),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Transform.scale(
-                      scale: 1.06 - 0.06 * value,
-                      child: Image.asset(
-                        widget.image,
-                        fit: BoxFit.cover,
-                        semanticLabel: widget.title,
+            child: GestureDetector(
+              onTap: () =>
+                  openScreen(context, VehicleDetailScreen(widget.vehicle)),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.asset(
+                    widget.image,
+                    fit: BoxFit.cover,
+                    semanticLabel: widget.title,
+                  ),
+                  // The side falloff protects the label without a card.
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.centerRight,
+                        end: Alignment.centerLeft,
+                        colors: [
+                          Color(0xE6050607),
+                          Color(0x1A050607),
+                          Color(0x00050607),
+                        ],
+                        stops: [0.0, 0.5, 1.0],
                       ),
                     ),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: from,
-                          end: widget.alignRight
-                              ? Alignment.centerLeft
-                              : Alignment.centerRight,
-                          colors: [
-                            const Color(0xE6050607),
-                            const Color(0x1A050607),
-                            const Color(0x00050607),
-                          ],
-                          stops: const [0.0, 0.5, 1.0],
-                        ),
+                  ),
+                  // This edge is ground at alpha 1, so the photograph always
+                  // begins on the exact colour left by the marque register.
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0xFF050607), Color(0x00050607)],
+                        stops: [0.0, 0.42],
                       ),
                     ),
-                    Positioned(
-                      left: widget.alignRight ? null : Gap.gutter,
-                      right: widget.alignRight ? Gap.gutter : null,
-                      bottom: Gap.xxl,
+                  ),
+                  Positioned(
+                    right: Gap.gutter,
+                    bottom: Gap.xxl,
+                    child: SizedBox(
+                      width: 180,
                       child: Column(
-                        crossAxisAlignment: cross,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             widget.title,
-                            style: RavenoText.title.copyWith(
-                              fontSize: 34,
-                              color: const Color(0xE6F1EDE4),
+                            style: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontWeight: FontWeight.w500,
+                              fontSize: 15,
+                              height: 20 / 15,
+                              color: Color(0xF2F1EDE4),
                             ),
                           ),
-                          const SizedBox(height: Gap.xs),
+                          const SizedBox(height: 2),
                           Text(
                             widget.detail,
-                            style: RavenoText.caption.copyWith(
-                              fontSize: 11,
-                              letterSpacing: 2,
-                              color: const Color(0x99C8B28B),
+                            style: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontWeight: FontWeight.w400,
+                              fontSize: 12,
+                              height: 16 / 12,
+                              color: Color(0xA6F1EDE4),
                             ),
-                            textAlign: widget.alignRight
-                                ? TextAlign.right
-                                : TextAlign.left,
                           ),
                         ],
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
