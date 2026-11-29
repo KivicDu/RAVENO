@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:ui' as ui;
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
@@ -7,6 +7,7 @@ import 'package:video_player/video_player.dart';
 import '../data/vehicle.dart';
 import '../theme/raveno_theme.dart';
 import '../widgets/common.dart';
+import '../widgets/fluid_field.dart';
 import 'forms.dart';
 import 'vehicle_detail.dart';
 
@@ -27,8 +28,35 @@ const _posters = [
   'assets/images/hero_frame_back.png',
   'assets/images/hero_frame_high.png',
 ];
-const _showroom = 'assets/images/on_boarding-bg.jpg';
 const _logos = 'assets/logos';
+
+/// House colours for each marque: a dark-dominant base and a quiet secondary
+/// tone. They feed the Fluid Field behind each collection card; black stays
+/// the ground so the cards never read as bright advertising tiles.
+const _porscheBase = Color(0xFF8E1B2E);
+const _porscheAccent = Color(0xFFC8B28B);
+const _ferrariBase = Color(0xFFB00016);
+const _ferrariAccent = Color(0xFFE0A83C);
+const _lamborghiniBase = Color(0xFF005A34);
+const _lamborghiniAccent = Color(0xFFC8B28B);
+const _mclarenBase = Color(0xFFD26100);
+const _mclarenAccent = Color(0xFFEADFCB);
+const _astonBase = Color(0xFF004225);
+const _astonAccent = Color(0xFFC8B28B);
+const _maseratiBase = Color(0xFF003B71);
+const _maseratiAccent = Color(0xFFC8B28B);
+const _bugattiBase = Color(0xFF0033A0);
+const _bugattiAccent = Color(0xFFB00020);
+const _koenigseggBase = Color(0xFF6E1F2A);
+const _koenigseggAccent = Color(0xFFC8B28B);
+const _paganiBase = Color(0xFF7A0018);
+const _paganiAccent = Color(0xFFC8B28B);
+const _rimacBase = Color(0xFF0047AB);
+const _rimacAccent = Color(0xFF00A8E8);
+const _zenvoBase = Color(0xFF6B2B1A);
+const _zenvoAccent = Color(0xFFD46A2B);
+const _hennesseyBase = Color(0xFF74161C);
+const _hennesseyAccent = Color(0xFFC8B28B);
 
 const _monogramStyle = TextStyle(
   fontFamily: 'Cormorant',
@@ -41,11 +69,15 @@ class _Marque {
   const _Marque({
     required this.name,
     required this.logo,
+    required this.base,
+    required this.accent,
     this.vehicle,
   });
 
   final String name;
   final String logo;
+  final Color base;
+  final Color accent;
   final Vehicle? vehicle;
 }
 
@@ -55,52 +87,76 @@ const _marques = <_Marque>[
   _Marque(
     name: 'Porsche',
     logo: '$_logos/SuperCar/Porsche/porsche-logo-2014-full.png',
+    base: _porscheBase,
+    accent: _porscheAccent,
     vehicle: porsche,
   ),
   _Marque(
     name: 'Ferrari',
     logo: '$_logos/SuperCar/Ferrari/ferrari-logo-2002-wordmark.png',
+    base: _ferrariBase,
+    accent: _ferrariAccent,
     vehicle: ferrari,
   ),
   _Marque(
     name: 'Lamborghini',
     logo: '$_logos/SuperCar/Lamborghini/lamborghini-logo-1998-wordmark.png',
+    base: _lamborghiniBase,
+    accent: _lamborghiniAccent,
   ),
   _Marque(
     name: 'McLaren',
     logo: '$_logos/SuperCar/McLaren/mclaren-logo-2018.png',
+    base: _mclarenBase,
+    accent: _mclarenAccent,
   ),
   _Marque(
     name: 'Aston Martin',
     logo: '$_logos/SuperCar/Aston Martin/aston-martin-logo-2021.png',
+    base: _astonBase,
+    accent: _astonAccent,
   ),
   _Marque(
     name: 'Maserati',
     logo: '$_logos/SuperCar/Maserati/maserati-logo-2020.png',
+    base: _maseratiBase,
+    accent: _maseratiAccent,
   ),
   _Marque(
     name: 'Bugatti',
     logo: '$_logos/HyperCar/Bugatti/bugatti-logo-2022.png',
+    base: _bugattiBase,
+    accent: _bugattiAccent,
   ),
   _Marque(
     name: 'Koenigsegg',
     logo: '$_logos/HyperCar/Koenigsegg/koenigsegg-logo-2020.png',
+    base: _koenigseggBase,
+    accent: _koenigseggAccent,
   ),
   _Marque(
     name: 'Pagani',
     logo: '$_logos/HyperCar/Pagani/pagani-logo-2005.png',
+    base: _paganiBase,
+    accent: _paganiAccent,
   ),
   _Marque(
     name: 'Rimac',
     logo: '$_logos/HyperCar/Rimac/rimac-logo-2018.png',
+    base: _rimacBase,
+    accent: _rimacAccent,
   ),
   _Marque(
     name: 'Zenvo',
     logo: '$_logos/Boutique/Zenvo/zenvo-logo-2009.png',
+    base: _zenvoBase,
+    accent: _zenvoAccent,
   ),
   _Marque(
     name: 'Hennessey',
     logo: '$_logos/Boutique/Hennessey/hennessey-logo-2021.png',
+    base: _hennesseyBase,
+    accent: _hennesseyAccent,
   ),
 ];
 
@@ -238,32 +294,72 @@ class _HomeScreenState extends State<HomeScreen>
 
   @override
   Widget build(BuildContext context) {
-    final heroHeight = MediaQuery.sizeOf(context).height;
+    final view = MediaQuery.sizeOf(context);
+    // Both chapters are closed 9:16 frames. On taller phones the frame is
+    // centred, with midnight above and below rather than a stretched video.
+    final frameWidth = math.min(view.width, view.height * 9 / 16);
+    final frameHeight = frameWidth * 16 / 9;
 
     return Scaffold(
       body: CustomScrollView(
         controller: _scroll,
         slivers: [
           SliverToBoxAdapter(
-            child: _Hero(
-              height: heroHeight,
-              scroll: _scrollValue,
-              intro: _intro,
-              breath: _breath,
-              clipIndex: _clipIndex,
-              video: _videoReady ? _video : null,
+            child: _RatioFrame(
+              frameKey: const Key('hero-frame'),
+              child: _Hero(
+                height: frameHeight,
+                scroll: _scrollValue,
+                intro: _intro,
+                breath: _breath,
+                clipIndex: _clipIndex,
+                video: _videoReady ? _video : null,
+              ),
             ),
           ),
           SliverToBoxAdapter(
-            child: _MarqueRail(
-              controller: _marquePages,
-              onOpen: _openMarque,
+            child: _RatioFrame(
+              frameKey: const Key('collection-frame'),
+              child: _CollectionFrame(
+                controller: _marquePages,
+                breath: _breath,
+                onOpen: _openMarque,
+              ),
             ),
           ),
           SliverToBoxAdapter(child: _Magazine(scroll: _scrollValue)),
           const SliverToBoxAdapter(child: SizedBox(height: Gap.xxxl)),
         ],
       ),
+    );
+  }
+}
+
+/// A strict 9:16 window. Everything inside it — film, monogram, collection
+/// cards — is clipped to the same frame; the surrounding page stays black.
+class _RatioFrame extends StatelessWidget {
+  const _RatioFrame({this.frameKey, required this.child});
+
+  final Key? frameKey;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Sliver children get an unbounded height, so the viewport — not the
+        // incoming constraints — decides the largest 9:16 window available.
+        final viewportHeight = MediaQuery.sizeOf(context).height;
+        final width = math.min(constraints.maxWidth, viewportHeight * 9 / 16);
+        return Center(
+          child: SizedBox(
+            key: frameKey,
+            width: width,
+            height: width * 16 / 9,
+            child: ClipRect(child: child),
+          ),
+        );
+      },
     );
   }
 }
@@ -299,72 +395,67 @@ class _Hero extends StatelessWidget {
         final progress = (offset / height).clamp(0.0, 1.0).toDouble();
         return SizedBox(
           height: height,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Transform.translate(
-                  offset: Offset(0, -offset * 0.2),
-                  child: Opacity(
-                    opacity: 1 - progress * 0.35,
-                    child: AnimatedBuilder(
-                      animation: breath,
-                      builder: (context, _) => Transform.scale(
-                        scale: 1.02 + breath.value * 0.04,
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 600),
-                          switchInCurve: Curves.easeOut,
-                          switchOutCurve: Curves.easeIn,
-                          child: _HeroVisual(
-                            key: ValueKey<int>(clipIndex),
-                            video: video,
-                            poster: _posters[clipIndex],
-                          ),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Transform.translate(
+                offset: Offset(0, -offset * 0.2),
+                child: Opacity(
+                  opacity: 1 - progress * 0.35,
+                  child: AnimatedBuilder(
+                    animation: breath,
+                    builder: (context, _) => Transform.scale(
+                      scale: 1.02 + breath.value * 0.04,
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 600),
+                        switchInCurve: Curves.easeOut,
+                        switchOutCurve: Curves.easeIn,
+                        child: _HeroVisual(
+                          key: ValueKey<int>(clipIndex),
+                          video: video,
+                          poster: _posters[clipIndex],
                         ),
                       ),
                     ),
                   ),
                 ),
-                const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Color(0x3D08090A),
-                        Color(0x00000000),
-                        Color(0xE608090A),
-                      ],
-                      stops: [0.0, 0.42, 1.0],
-                    ),
+              ),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0x3D08090A),
+                      Color(0x00000000),
+                      Color(0xE608090A),
+                    ],
+                    stops: [0.0, 0.42, 1.0],
                   ),
                 ),
-                Transform.translate(
-                  offset: Offset(0, progress * 60),
-                  child: Opacity(
-                    opacity: 1 - progress,
-                    child: SafeArea(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          Gap.gutter,
-                          0,
-                          Gap.gutter,
-                          Gap.xxxl,
-                        ),
-                        child: Align(
-                          alignment: Alignment.bottomLeft,
-                          child: AnimatedBuilder(
-                            animation: reveal,
-                            builder: (context, _) => Opacity(
-                              opacity: reveal.value,
-                              child: Transform.scale(
-                                scale: 0.94 + reveal.value * 0.06,
-                                child: Text(
-                                  'R',
-                                  style: _monogramStyle.copyWith(
-                                    color: _bronze,
-                                  ),
-                                ),
-                              ),
+              ),
+              Transform.translate(
+                offset: Offset(0, progress * 60),
+                child: Opacity(
+                  opacity: 1 - progress,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      Gap.gutter,
+                      0,
+                      Gap.gutter,
+                      Gap.xl,
+                    ),
+                    child: Align(
+                      alignment: Alignment.bottomLeft,
+                      child: AnimatedBuilder(
+                        animation: reveal,
+                        builder: (context, _) => Opacity(
+                          opacity: reveal.value,
+                          child: Transform.scale(
+                            scale: 0.94 + reveal.value * 0.06,
+                            child: Text(
+                              'R',
+                              style: _monogramStyle.copyWith(color: _bronze),
                             ),
                           ),
                         ),
@@ -372,8 +463,9 @@ class _Hero extends StatelessWidget {
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
+          ),
         );
       },
     );
@@ -381,11 +473,7 @@ class _Hero extends StatelessWidget {
 }
 
 class _HeroVisual extends StatelessWidget {
-  const _HeroVisual({
-    super.key,
-    required this.video,
-    required this.poster,
-  });
+  const _HeroVisual({super.key, required this.video, required this.poster});
 
   final VideoPlayerController? video;
   final String poster;
@@ -415,82 +503,82 @@ class _HeroVisual extends StatelessWidget {
   }
 }
 
-/// A closed chapter: one marque fills the frame. The car behind is blurred;
-/// the supplied logo is the only sharp thing on the page.
-class _MarqueRail extends StatelessWidget {
-  const _MarqueRail({
+/// A closed 9:16 chapter: a long horizontal run of marque cards. Each card
+/// carries only its Fluid Field and the supplied logo — no car, no badge, no
+/// model, no counter. Black remains the ground; the house colour is the beam.
+class _CollectionFrame extends StatelessWidget {
+  const _CollectionFrame({
     required this.controller,
+    required this.breath,
     required this.onOpen,
   });
 
   final PageController controller;
+  final Animation<double> breath;
   final ValueChanged<_Marque> onOpen;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Stack(
+      fit: StackFit.expand,
       children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(
-            Gap.gutter,
-            Gap.xxxl + Gap.l,
-            Gap.gutter,
-            Gap.xl,
-          ),
-          child: Text(
-            'The collection',
-            style: TextStyle(
-              fontFamily: 'Cormorant',
-              fontSize: 46,
-              color: _ivory,
-            ),
-          ),
-        ),
         AnimatedBuilder(
-          animation: controller,
+          animation: Listenable.merge([controller, breath]),
           builder: (context, _) {
             final current = controller.hasClients
                 ? (controller.page ?? 0.0).toDouble()
                 : 0.0;
-            return SizedBox(
-              height: 520,
-              child: PageView.builder(
-                controller: controller,
-                itemCount: _marques.length,
-                itemBuilder: (context, index) {
-                  final side = (index - current).clamp(-1.0, 1.0).toDouble();
-                  final marque = _marques[index];
-                  return _MarquePage(
-                    marque: marque,
-                    shift: side,
-                    onTap: () => onOpen(marque),
-                  );
-                },
-              ),
+            return PageView.builder(
+              controller: controller,
+              itemCount: _marques.length,
+              itemBuilder: (context, index) {
+                final marque = _marques[index];
+                return _MarqueCard(
+                  marque: marque,
+                  page: (current - index).abs().clamp(0.0, 2.0),
+                  time: breath.value,
+                  onTap: () => onOpen(marque),
+                );
+              },
             );
           },
         ),
-        const SizedBox(height: Gap.xxl),
+        const IgnorePointer(
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(Gap.l, Gap.l, Gap.l, 0),
+              child: Text(
+                'The collection',
+                style: TextStyle(
+                  fontFamily: 'Cormorant',
+                  fontSize: 28,
+                  color: Color(0xBFF1EDE4),
+                ),
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }
 }
 
-class _MarquePage extends StatelessWidget {
-  const _MarquePage({
+class _MarqueCard extends StatelessWidget {
+  const _MarqueCard({
     required this.marque,
-    required this.shift,
+    required this.page,
+    required this.time,
     required this.onTap,
   });
 
   final _Marque marque;
-  final double shift;
+  final double page;
+  final double time;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final background = marque.vehicle?.heroImage ?? _showroom;
     return Semantics(
       button: true,
       label: marque.name,
@@ -500,32 +588,30 @@ class _MarquePage extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            ImageFiltered(
-              imageFilter: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-              child: Transform.scale(
-                scale: 1.16,
-                child: Transform.translate(
-                  offset: Offset(shift * 26, 0),
-                  child: Image.asset(
-                    background,
-                    fit: BoxFit.cover,
-                    semanticLabel: marque.vehicle?.fullName,
-                  ),
+            FluidField(
+              page: page,
+              time: time,
+              background: const Color(0xFF050607),
+              base: marque.base,
+              accent: marque.accent,
+            ),
+            // A quiet vignette keeps the logo legible without turning the
+            // card into a labelled catalogue tile.
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: Alignment.center,
+                  radius: 0.78,
+                  colors: [Color(0x00000000), Color(0xB3000000)],
                 ),
               ),
             ),
-            const DecoratedBox(
-              decoration: BoxDecoration(color: Color(0xB308090A)),
-            ),
             Center(
-              child: Transform.translate(
-                offset: Offset(shift * -14, 0),
-                child: Image.asset(
-                  marque.logo,
-                  width: 240,
-                  fit: BoxFit.contain,
-                  semanticLabel: marque.name,
-                ),
+              child: Image.asset(
+                marque.logo,
+                width: 220,
+                fit: BoxFit.contain,
+                semanticLabel: marque.name,
               ),
             ),
           ],
@@ -548,12 +634,7 @@ class _Magazine extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Padding(
-          padding: EdgeInsets.fromLTRB(
-            Gap.gutter,
-            Gap.xxl,
-            Gap.gutter,
-            Gap.xl,
-          ),
+          padding: EdgeInsets.fromLTRB(Gap.gutter, Gap.xxl, Gap.gutter, Gap.xl),
           child: Text(
             'The automobiles',
             style: TextStyle(
@@ -638,10 +719,8 @@ class _SpreadState extends State<_Spread> {
             child: Transform.translate(
               offset: Offset(0, 40 * (1 - value)),
               child: GestureDetector(
-                onTap: () => openScreen(
-                  context,
-                  VehicleDetailScreen(widget.vehicle),
-                ),
+                onTap: () =>
+                    openScreen(context, VehicleDetailScreen(widget.vehicle)),
                 child: Stack(
                   fit: StackFit.expand,
                   children: [

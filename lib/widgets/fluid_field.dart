@@ -5,6 +5,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/raveno_theme.dart';
 
+const _defaultBackground = Color(0xFF050607);
+const _defaultBase = Color(0xFF3A1114);
+const _defaultAccent = RavenoColors.gold;
+
 /// Flutter port of Originkit's Fluid Field: two noise fields warp the domain
 /// before a travelling beam is sampled. Unlike the React component this is a
 /// plain Flutter painter, so it needs no WebGL, React or Tailwind.
@@ -17,8 +21,20 @@ class FluidField extends StatefulWidget {
     super.key,
     required this.page,
     required this.time,
+    this.background = _defaultBackground,
+    this.base = _defaultBase,
+    this.accent = _defaultAccent,
   });
 
+  /// Near-black ground. Kept explicit so marque cards can stay black-dominant
+  /// while their beam carries the house colour.
+  final Color background;
+
+  /// Dominant colour of the house or chapter.
+  final Color base;
+
+  /// Secondary colour that the beam drifts toward.
+  final Color accent;
   final double page;
   final double time;
 
@@ -27,10 +43,6 @@ class FluidField extends StatefulWidget {
 }
 
 class _FluidFieldState extends State<FluidField> {
-  static const background = Color(0xFF050607);
-  static const oxblood = Color(0xFF3A1114);
-  static const bronze = RavenoColors.gold;
-
   ui.FragmentShader? _shader;
   ui.UniformVec2Slot? _resolution;
   ui.UniformFloatSlot? _time;
@@ -44,7 +56,7 @@ class _FluidFieldState extends State<FluidField> {
     super.initState();
     // A shader is an enhancement, never a requirement. On platforms or test
     // environments without fragment programs, the painter below still draws
-    // the same dark oxblood/bronze field.
+    // the same field from the supplied colours.
     ui.FragmentProgram.fromAsset('shaders/fluid_field.frag').then((program) {
       if (!mounted) return;
       final shader = program.fragmentShader();
@@ -75,9 +87,13 @@ class _FluidFieldState extends State<FluidField> {
     _resolution?.set(pixelSize.width, pixelSize.height);
     _time?.set(widget.time);
     _page?.set(widget.page);
-    _background?.set(background.r, background.g, background.b);
-    _base?.set(oxblood.r, oxblood.g, oxblood.b);
-    _accent?.set(bronze.r, bronze.g, bronze.b);
+    _background?.set(
+      widget.background.r,
+      widget.background.g,
+      widget.background.b,
+    );
+    _base?.set(widget.base.r, widget.base.g, widget.base.b);
+    _accent?.set(widget.accent.r, widget.accent.g, widget.accent.b);
   }
 
   @override
@@ -102,6 +118,9 @@ class _FluidFieldState extends State<FluidField> {
               page: widget.page,
               time: widget.time,
               shader: _shader,
+              background: widget.background,
+              base: widget.base,
+              accent: widget.accent,
             ),
             child: const SizedBox.expand(),
           ),
@@ -118,11 +137,17 @@ class FluidFieldPainter extends CustomPainter {
     required this.page,
     required this.time,
     required this.shader,
+    required this.background,
+    required this.base,
+    required this.accent,
   });
 
   final double page;
   final double time;
   final ui.FragmentShader? shader;
+  final Color background;
+  final Color base;
+  final Color accent;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -132,27 +157,20 @@ class FluidFieldPainter extends CustomPainter {
       return;
     }
 
-    canvas.drawRect(rect, Paint()..color = _FluidFieldState.background);
+    canvas.drawRect(rect, Paint()..color = background);
 
     final progress = (page / 2).clamp(0.0, 1.0);
     final drift = math.sin(time * 0.08) * size.width * 0.04;
     final x = size.width * (0.32 + progress * 0.36) + drift;
     final y = size.height * (0.38 - progress * 0.08);
 
-    _blob(
-      canvas,
-      size,
-      Offset(x, y),
-      size.width * 0.95,
-      _FluidFieldState.oxblood,
-      0.72,
-    );
+    _blob(canvas, size, Offset(x, y), size.width * 0.95, base, 0.72);
     _blob(
       canvas,
       size,
       Offset(size.width - x * 0.42, size.height * 0.62 - drift),
       size.width * 0.72,
-      _FluidFieldState.bronze,
+      accent,
       0.34,
     );
     _blob(
@@ -160,7 +178,7 @@ class FluidFieldPainter extends CustomPainter {
       size,
       Offset(size.width * (0.16 + progress * 0.5), size.height * 0.82),
       size.width * 0.66,
-      _FluidFieldState.oxblood,
+      base,
       0.58,
     );
 
@@ -179,7 +197,7 @@ class FluidFieldPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = size.height * 0.18
-        ..color = _FluidFieldState.bronze.withValues(alpha: 0.1)
+        ..color = accent.withValues(alpha: 0.1)
         ..blendMode = BlendMode.screen
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, size.height * 0.08),
     );
@@ -212,6 +230,9 @@ class FluidFieldPainter extends CustomPainter {
   bool shouldRepaint(covariant FluidFieldPainter old) {
     return old.page != page ||
         old.time != time ||
-        old.shader != shader;
+        old.shader != shader ||
+        old.background != background ||
+        old.base != base ||
+        old.accent != accent;
   }
 }

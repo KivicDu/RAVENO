@@ -12,7 +12,9 @@ void main() {
     expect(find.text('RAVENO'), findsOneWidget);
   });
 
-  testWidgets('home reads as an automobile gallery, not a pitch', (tester) async {
+  testWidgets('home reads as an automobile gallery, not a pitch', (
+    tester,
+  ) async {
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
     // Continuous motion is intentional; advance it rather than settling it.
     await tester.pump(const Duration(milliseconds: 1600));
@@ -21,10 +23,17 @@ void main() {
     expect(find.text('RAVENO'), findsNothing);
     expect(find.text('View the collection'), findsNothing);
 
-    bool hasAsset(String asset) => find.byWidgetPredicate((widget) {
-      if (widget is! Image || widget.image is! AssetImage) return false;
-      return (widget.image as AssetImage).assetName == asset;
-    }).evaluate().isNotEmpty;
+    final hero = tester.getRect(find.byKey(const Key('hero-frame')));
+    expect(hero.width / hero.height, closeTo(9 / 16, 0.01));
+    expect(hero.contains(tester.getCenter(find.text('R'))), isTrue);
+
+    bool hasAsset(String asset) => find
+        .byWidgetPredicate((widget) {
+          if (widget is! Image || widget.image is! AssetImage) return false;
+          return (widget.image as AssetImage).assetName == asset;
+        })
+        .evaluate()
+        .isNotEmpty;
 
     expect(hasAsset('assets/images/hero_poster.png'), isTrue);
 
@@ -35,21 +44,19 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('The collection'), findsOneWidget);
+    final collection = tester.getRect(
+      find.byKey(const Key('collection-frame')),
+    );
+    expect(collection.width / collection.height, closeTo(9 / 16, 0.01));
     expect(
       hasAsset('assets/logos/SuperCar/Porsche/porsche-logo-2014-full.png'),
       isTrue,
     );
-    await tester.fling(
-      find.byType(PageView),
-      const Offset(-400, 0),
-      1000,
-    );
+    await tester.fling(find.byType(PageView), const Offset(-400, 0), 1000);
     await tester.pump(const Duration(milliseconds: 800));
     await tester.pump();
     expect(
-      hasAsset(
-        'assets/logos/SuperCar/Ferrari/ferrari-logo-2002-wordmark.png',
-      ),
+      hasAsset('assets/logos/SuperCar/Ferrari/ferrari-logo-2002-wordmark.png'),
       isTrue,
     );
 
