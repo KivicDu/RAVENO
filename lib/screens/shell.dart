@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../state/app_state.dart';
 import '../theme/raveno_theme.dart';
-import '../widgets/icons.dart';
 import 'collection.dart';
 import 'concierge.dart';
 import 'home.dart';
@@ -52,6 +51,10 @@ class Shell extends StatelessWidget {
   }
 }
 
+/// A catalogue colophon, not app chrome. The rooms are named once, no icons
+/// translate them, and the current room is marked by one hairline rather than
+/// a bright tab. It sits on the same ground as the gallery and dissolves into
+/// it, so the bottom of the screen belongs to the exhibition too.
 class RavenoNavBar extends StatelessWidget {
   const RavenoNavBar({
     super.key,
@@ -59,68 +62,99 @@ class RavenoNavBar extends StatelessWidget {
     required this.onSelect,
   });
 
-  /// Pass -1 when no tab is highlighted.
+  /// Pass -1 when no room is highlighted.
   final int selected;
   final ValueChanged<int> onSelect;
 
   static const _items = [
-    (RIconType.home, 'Home'),
-    (RIconType.collection, 'Collection'),
-    (RIconType.bookmark, 'Saved'),
-    (RIconType.concierge, 'Concierge'),
-    (RIconType.profile, 'Profile'),
+    ('I', 'Entrance'),
+    ('II', 'Register'),
+    ('III', 'Kept'),
+    ('IV', 'Concierge'),
+    ('V', 'Member'),
   ];
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: RavenoColors.midnight,
-        border: Border(top: BorderSide(color: RavenoColors.line)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          children: [
-            for (final (index, item) in _items.indexed)
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  selected: index == selected,
-                  child: InkResponse(
-                    onTap: () => onSelect(index),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: Gap.s),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          RIcon(
-                            item.$1,
-                            color: index == selected
-                                ? RavenoColors.gold
-                                : RavenoColors.muted,
-                          ),
-                          const SizedBox(height: Gap.xs),
-                          Text(
-                            item.$2,
-                            maxLines: 1,
-                            overflow: TextOverflow.fade,
-                            softWrap: false,
-                            style: RavenoText.caption.copyWith(
-                              fontSize: 10,
-                              color: index == selected
-                                  ? RavenoColors.gold
-                                  : RavenoColors.muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+    return DecoratedBox(
+      decoration: const BoxDecoration(color: RavenoColors.ground),
+      child: Stack(
+        children: [
+          // No border: the bar fades up from the same ground the wall ends on.
+          const Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 12,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x00050607), Color(0xFF050607)],
                 ),
               ),
-          ],
-        ),
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(0, Gap.m, 0, Gap.s),
+              child: Row(
+                children: [
+                  for (final (index, room) in _items.indexed)
+                    Expanded(
+                      child: Semantics(
+                        button: true,
+                        selected: index == selected,
+                        child: InkResponse(
+                          onTap: () => onSelect(index),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                room.$1,
+                                style: TextStyle(
+                                  fontFamily: 'Cormorant',
+                                  fontSize: 13,
+                                  height: 1,
+                                  letterSpacing: 1,
+                                  color: index == selected
+                                      ? RavenoColors.gold
+                                      : const Color(0x4DF1EDE4),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                room.$2,
+                                maxLines: 1,
+                                overflow: TextOverflow.fade,
+                                softWrap: false,
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 11,
+                                  height: 14 / 11,
+                                  color: index == selected
+                                      ? RavenoColors.ivory
+                                      : const Color(0x66F1EDE4),
+                                ),
+                              ),
+                              const SizedBox(height: Gap.xs),
+                              Container(
+                                width: index == selected ? 18 : 0,
+                                height: 1,
+                                color: RavenoColors.gold,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

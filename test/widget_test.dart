@@ -4,6 +4,7 @@ import 'package:raveno/data/vehicle.dart';
 import 'package:raveno/main.dart';
 import 'package:raveno/screens/home.dart';
 import 'package:raveno/screens/reservation.dart';
+import 'package:raveno/screens/shell.dart';
 import 'package:raveno/screens/splash.dart';
 import 'package:raveno/theme/raveno_theme.dart';
 import 'package:raveno/widgets/fluid_field.dart';
@@ -16,6 +17,41 @@ void main() {
       find.ancestor(of: find.text('RAVENO'), matching: find.byType(FittedBox)),
       findsOneWidget,
     );
+  });
+
+  testWidgets('bottom index reads as a gallery colophon, not app chrome', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          bottomNavigationBar: RavenoNavBar(
+            selected: Tabs.home,
+            onSelect: (_) {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Entrance'), findsOneWidget);
+    expect(find.text('Register'), findsOneWidget);
+    expect(find.text('Kept'), findsOneWidget);
+    expect(find.text('Concierge'), findsOneWidget);
+    expect(find.text('Member'), findsOneWidget);
+    expect(find.text('Home'), findsNothing);
+    expect(find.text('Saved'), findsNothing);
+    expect(find.text('Profile'), findsNothing);
+
+    final active = tester.widget<Text>(find.text('Entrance'));
+    expect(active.style?.fontFamily, 'Inter');
+    expect(active.style?.fontSize, 11);
+    expect(active.style?.color, const Color(0xFFF1EDE4));
+    final idle = tester.widget<Text>(find.text('Register'));
+    expect(idle.style?.color, const Color(0x66F1EDE4));
+
+    final numeral = tester.widget<Text>(find.text('I'));
+    expect(numeral.style?.fontFamily, 'Cormorant');
+    expect(numeral.style?.fontSize, 13);
   });
 
   testWidgets('splash wordmark stays inside a narrow viewport', (tester) async {

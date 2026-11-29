@@ -41,7 +41,7 @@ class _RavenoAppState extends State<RavenoApp> {
         builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
           value: SystemUiOverlayStyle.light.copyWith(
             statusBarColor: Colors.transparent,
-            systemNavigationBarColor: RavenoColors.midnight,
+            systemNavigationBarColor: RavenoColors.ground,
           ),
           child: child!,
         ),

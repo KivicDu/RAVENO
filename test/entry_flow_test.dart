@@ -33,10 +33,7 @@ void main() {
     final auth = AuthService.inMemory();
     var signedIn = false;
     await tester.pumpWidget(
-      _wrap(
-        LoginScreen(auth: auth, onSignedIn: (_) => signedIn = true),
-        auth,
-      ),
+      _wrap(LoginScreen(auth: auth, onSignedIn: (_) => signedIn = true), auth),
     );
 
     expect(find.text('R'), findsOneWidget);
@@ -82,19 +79,19 @@ void main() {
     await tester.pump();
 
     expect(auth.hasSeenOnboarding, isTrue);
-    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Entrance'), findsOneWidget);
   });
 
-  testWidgets('sign out then sign in again uses a live context', (tester) async {
+  testWidgets('sign out then sign in again uses a live context', (
+    tester,
+  ) async {
     final auth = AuthService.inMemory();
     final signIn = auth.signIn('alex@example.com', 'password123');
     await tester.pump(const Duration(milliseconds: 600));
     await signIn;
     await auth.completeOnboarding();
 
-    await tester.pumpWidget(
-      _wrap(const Scaffold(body: ProfileScreen()), auth),
-    );
+    await tester.pumpWidget(_wrap(const Scaffold(body: ProfileScreen()), auth));
     await tester.scrollUntilVisible(
       find.text('Sign out'),
       300,
@@ -113,7 +110,7 @@ void main() {
     await tester.pump();
 
     expect(auth.isSignedIn, isTrue);
-    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Entrance'), findsOneWidget);
   });
 
   testWidgets('debug replay restarts the onboarding chapters', (tester) async {
@@ -123,9 +120,7 @@ void main() {
     await signIn;
     await auth.completeOnboarding();
 
-    await tester.pumpWidget(
-      _wrap(const Scaffold(body: ProfileScreen()), auth),
-    );
+    await tester.pumpWidget(_wrap(const Scaffold(body: ProfileScreen()), auth));
     await tester.scrollUntilVisible(
       find.text('Replay onboarding'),
       300,
@@ -184,21 +179,13 @@ void main() {
     await gesture.up();
     await tester.pump();
 
-    await tester.fling(
-      find.byType(PageView),
-      const Offset(-800, 0),
-      1000,
-    );
+    await tester.fling(find.byType(PageView), const Offset(-800, 0), 1000);
     await tester.pump(const Duration(milliseconds: 5000));
     await tester.pump();
 
     expect(fieldPage().round(), 1);
 
-    await tester.fling(
-      find.byType(PageView),
-      const Offset(-800, 0),
-      1000,
-    );
+    await tester.fling(find.byType(PageView), const Offset(-800, 0), 1000);
     await tester.pump(const Duration(milliseconds: 1500));
     await tester.pump();
 

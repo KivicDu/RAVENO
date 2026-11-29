@@ -82,7 +82,7 @@ abstract final class HomeFrameMetrics {
 
   /// One ground colour for the film's lower scrim, the frame surrounds and
   /// the collection fields. Three near-blacks produced a visible seam.
-  static const ground = Color(0xFF050607);
+  static const ground = RavenoColors.ground;
 
   /// No empty runway between the film and the marque register: the collection
   /// starts on the exact pixel where the film ends.

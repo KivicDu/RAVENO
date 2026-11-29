@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 /// Colours from the RAVENO mobile design system.
 abstract final class RavenoColors {
+  /// The single ground shared by film, marque fields, gallery walls and the
+  /// bottom index. One black avoids a seam at every chapter boundary.
+  static const ground = Color(0xFF050607);
   static const midnight = Color(0xFF0B0E10);
   static const graphite = Color(0xFF171B1E);
   static const elevated = Color(0xFF22272A);
