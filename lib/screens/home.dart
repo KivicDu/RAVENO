@@ -368,7 +368,7 @@ class _HomeScreenState extends State<HomeScreen>
               );
             },
           ),
-          SliverToBoxAdapter(child: _Magazine(scroll: _scrollValue)),
+          SliverToBoxAdapter(child: _Gallery(scroll: _scrollValue)),
           const SliverToBoxAdapter(child: SizedBox(height: Gap.xxxl)),
         ],
       ),
@@ -680,44 +680,34 @@ class _MarqueCard extends StatelessWidget {
   }
 }
 
-/// Editorial spreads: edge-to-edge photographs, type set into the image, no
-/// cards, no labels, no counters. Left deliberately open — the story here is
-/// still being decided, so nothing is imposed on it yet.
-class _Magazine extends StatelessWidget {
-  const _Magazine({required this.scroll});
+/// A gallery, not a market: full-bleed photographs with only the model and its
+/// year left on the wall. No marque, no price, no condition, no call to action —
+/// the object is expected to justify itself.
+class _Gallery extends StatelessWidget {
+  const _Gallery({required this.scroll});
 
   final ValueNotifier<double> scroll;
 
   @override
   Widget build(BuildContext context) {
+    // No heading. A gallery does not announce itself; the objects do.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(Gap.gutter, Gap.xxl, Gap.gutter, Gap.xl),
-          child: Text(
-            'The automobiles',
-            style: TextStyle(
-              fontFamily: 'Cormorant',
-              fontSize: 46,
-              color: _ivory,
-            ),
-          ),
-        ),
-        _Spread(
+        _Exhibit(
           scroll: scroll,
           image: porsche.gallery.last.image,
           title: porsche.model,
-          detail: '2023 · GT Silver Metallic',
+          detail: porsche.year.toString(),
           vehicle: porsche,
           alignRight: false,
         ),
         const SizedBox(height: Gap.s),
-        _Spread(
+        _Exhibit(
           scroll: scroll,
           image: ferrari.threeDImage,
           title: ferrari.model,
-          detail: '2001 · Burgundy',
+          detail: ferrari.year.toString(),
           vehicle: ferrari,
           alignRight: true,
         ),
@@ -726,8 +716,8 @@ class _Magazine extends StatelessWidget {
   }
 }
 
-class _Spread extends StatefulWidget {
-  const _Spread({
+class _Exhibit extends StatefulWidget {
+  const _Exhibit({
     required this.scroll,
     required this.image,
     required this.title,
@@ -744,10 +734,10 @@ class _Spread extends StatefulWidget {
   final bool alignRight;
 
   @override
-  State<_Spread> createState() => _SpreadState();
+  State<_Exhibit> createState() => _ExhibitState();
 }
 
-class _SpreadState extends State<_Spread> {
+class _ExhibitState extends State<_Exhibit> {
   final _key = GlobalKey();
 
   double _progress(BuildContext context) {
@@ -818,15 +808,17 @@ class _SpreadState extends State<_Spread> {
                           Text(
                             widget.title,
                             style: RavenoText.title.copyWith(
-                              fontSize: 40,
-                              color: _ivory,
+                              fontSize: 34,
+                              color: const Color(0xE6F1EDE4),
                             ),
                           ),
-                          const SizedBox(height: Gap.s),
+                          const SizedBox(height: Gap.xs),
                           Text(
                             widget.detail,
                             style: RavenoText.caption.copyWith(
-                              color: _bronze.withValues(alpha: 0.8),
+                              fontSize: 11,
+                              letterSpacing: 2,
+                              color: const Color(0x99C8B28B),
                             ),
                             textAlign: widget.alignRight
                                 ? TextAlign.right

@@ -112,12 +112,18 @@ void main() {
     );
 
     await tester.scrollUntilVisible(
-      find.text('The automobiles'),
+      find.text('911 GT3 Touring'),
       400,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('The automobiles'), findsOneWidget);
+    // A gallery, not a market: no heading, no marque, no colour, no CTA.
+    expect(find.text('The automobiles'), findsNothing);
+    expect(find.text('THE LEDGER'), findsNothing);
+    expect(find.text('911 GT3 Touring'), findsOneWidget);
+    expect(find.text('2023'), findsOneWidget);
+    expect(find.text('GT Silver Metallic'), findsNothing);
+    expect(find.text('Porsche'), findsNothing);
     expect(find.text('A private automotive society.'), findsNothing);
     expect(find.text('Request Private Viewing'), findsNothing);
     expect(find.text('SUPERCAR'), findsNothing);
