@@ -4,6 +4,7 @@ import 'package:raveno/data/vehicle.dart';
 import 'package:raveno/main.dart';
 import 'package:raveno/screens/home.dart';
 import 'package:raveno/screens/reservation.dart';
+import 'package:raveno/screens/splash.dart';
 import 'package:raveno/theme/raveno_theme.dart';
 import 'package:raveno/widgets/fluid_field.dart';
 
@@ -11,6 +12,23 @@ void main() {
   testWidgets('home screen shows the wordmark', (tester) async {
     await tester.pumpWidget(RavenoApp());
     expect(find.text('RAVENO'), findsOneWidget);
+    expect(
+      find.ancestor(of: find.text('RAVENO'), matching: find.byType(FittedBox)),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('splash wordmark stays inside a narrow viewport', (tester) async {
+    const width = 240.0;
+    await tester.binding.setSurfaceSize(const Size(width, 480));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(RavenoApp());
+    await tester.pump(splashDuration * 0.7);
+
+    final wordmark = tester.getRect(find.text('RAVENO'));
+    expect(wordmark.left, greaterThanOrEqualTo(0));
+    expect(wordmark.right, lessThanOrEqualTo(width));
   });
 
   testWidgets('home reads as an automobile gallery, not a pitch', (
@@ -103,6 +121,44 @@ void main() {
     expect(find.text('Request Private Viewing'), findsNothing);
     expect(find.text('SUPERCAR'), findsNothing);
     expect(find.text('By request'), findsNothing);
+  });
+
+  testWidgets('home frames fit the visible viewport below the navigation', (
+    tester,
+  ) async {
+    const navHeight = 64.0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: const SafeArea(bottom: false, child: HomeScreen()),
+          bottomNavigationBar: const SizedBox(height: navHeight),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 1600));
+
+    final size = tester.view.physicalSize / tester.view.devicePixelRatio;
+    final bodyHeight = size.height - navHeight;
+    final hero = tester.getRect(find.byKey(const Key('hero-frame')));
+
+    // The film ends exactly at the navigation, so the monogram stays above
+    // the fold.
+    expect(hero.height, closeTo(bodyHeight, 1));
+    expect(hero.bottom, lessThanOrEqualTo(bodyHeight + 1));
+    expect(hero.contains(tester.getCenter(find.text('R'))), isTrue);
+
+    // One viewport later the collection starts on the exact same pixel —
+    // no empty runway, no dark seam between chapters.
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('collection-frame')),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    final collection = tester.getRect(
+      find.byKey(const Key('collection-frame')),
+    );
+    expect(collection.top, closeTo(0, 1));
   });
 
   testWidgets('reservation distinguishes a hold from a purchase deposit', (

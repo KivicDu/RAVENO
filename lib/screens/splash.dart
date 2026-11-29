@@ -41,11 +41,14 @@ class _SplashScreenState extends State<SplashScreen>
     super.initState();
     _controller = AnimationController(vsync: this, duration: splashDuration);
 
-    Animation<double> beat(double start, double end, [Curve curve = Curves.easeOut]) =>
-        CurvedAnimation(
-          parent: _controller,
-          curve: Interval(start, end, curve: curve),
-        );
+    Animation<double> beat(
+      double start,
+      double end, [
+      Curve curve = Curves.easeOut,
+    ]) => CurvedAnimation(
+      parent: _controller,
+      curve: Interval(start, end, curve: curve),
+    );
 
     _backdrop = beat(0.0, 0.16);
     _kenBurns = CurvedAnimation(
@@ -154,8 +157,7 @@ class _SplashScreenState extends State<SplashScreen>
                                 ),
                                 Opacity(
                                   opacity:
-                                      _shimmer.value > 0 &&
-                                          _shimmer.value < 1
+                                      _shimmer.value > 0 && _shimmer.value < 1
                                       ? 1
                                       : 0,
                                   child: ShaderMask(
@@ -192,12 +194,19 @@ class _SplashScreenState extends State<SplashScreen>
                               opacity: _wordmark.value,
                               child: Transform.translate(
                                 offset: Offset(0, 10 * (1 - _wordmark.value)),
-                                child: Text(
-                                  'RAVENO',
-                                  style: RavenoText.wordmark.copyWith(
-                                    color: RavenoColors.ivory,
-                                    fontSize: 24,
-                                    letterSpacing: 14 - 8 * _wordmark.value,
+                                // Letter-spacing widens the intrinsic text
+                                // width; FittedBox keeps the final "AVENO"
+                                // inside narrow viewports instead of clipping.
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    'RAVENO',
+                                    maxLines: 1,
+                                    style: RavenoText.wordmark.copyWith(
+                                      color: const Color(0xFFF1EDE4),
+                                      fontSize: 24,
+                                      letterSpacing: 7 - 3 * _wordmark.value,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -253,10 +262,6 @@ class _Hairline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 120 * value,
-      height: 1,
-      color: RavenoColors.gold,
-    );
+    return Container(width: 120 * value, height: 1, color: RavenoColors.gold);
   }
 }

@@ -67,8 +67,10 @@ const _monogramStyle = TextStyle(
 
 /// The only dials needed to tune Home for a device family.
 ///
-/// [useDeviceRatio] is on: each phone's own viewport ratio drives the frame.
-/// Flip it to false, then set [ratio], for a fixed 9:16 frame on every device.
+/// [useDeviceRatio] is on: the frame follows the ratio of the *visible* app
+/// viewport — screen minus safe area and bottom navigation — so the monogram
+/// never falls below the fold. Flip it to false, then set [ratio], for a fixed
+/// 9:16 frame on every device.
 abstract final class HomeFrameMetrics {
   static const double ratio = 9 / 16;
   static const bool useDeviceRatio = true;
@@ -78,9 +80,13 @@ abstract final class HomeFrameMetrics {
   static const double widthFill = 1.0;
   static const double heightFill = 1.0;
 
-  /// Extra black runway after the film frame. A small value stops a fast
-  /// scroll from throwing you past the collection heading.
-  static const double firstFrameRunway = 72.0;
+  /// One ground colour for the film's lower scrim, the frame surrounds and
+  /// the collection fields. Three near-blacks produced a visible seam.
+  static const ground = Color(0xFF050607);
+
+  /// No empty runway between chapters: the next frame starts on the exact
+  /// pixel where the previous one ends.
+  static const double chapterGap = 0.0;
 }
 
 class _Marque {
@@ -175,6 +181,7 @@ const _marques = <_Marque>[
     logo: '$_logos/Boutique/Zenvo/zenvo-logo-2009.png',
     base: _zenvoBase,
     accent: _zenvoAccent,
+    preserveLogoColor: true,
   ),
   _Marque(
     name: 'Hennessey',
@@ -328,43 +335,44 @@ class _HomeScreenState extends State<HomeScreen>
 
   @override
   Widget build(BuildContext context) {
-    final view = MediaQuery.sizeOf(context);
-    final ratio = HomeFrameMetrics.useDeviceRatio
-        ? view.width / view.height
-        : HomeFrameMetrics.ratio;
-    final frameWidth = math.min(
-      view.width * HomeFrameMetrics.widthFill,
-      view.height * HomeFrameMetrics.heightFill * ratio,
-    );
-    final frameHeight = frameWidth / ratio;
-
     return Scaffold(
+      backgroundColor: HomeFrameMetrics.ground,
       body: CustomScrollView(
         controller: _scroll,
         slivers: [
-          SliverToBoxAdapter(
-            child: _RatioFrame(
-              frameKey: const Key('hero-frame'),
-              extraBottom: HomeFrameMetrics.firstFrameRunway,
-              child: _Hero(
-                height: frameHeight,
-                scroll: _scrollValue,
-                intro: _intro,
-                breath: _breath,
-                clipIndex: _clipIndex,
-                video: _videoReady ? _video : null,
-              ),
-            ),
+          SliverLayoutBuilder(
+            builder: (context, sliver) {
+              final viewport = sliver.viewportMainAxisExtent;
+              return SliverToBoxAdapter(
+                child: _RatioFrame(
+                  frameKey: const Key('hero-frame'),
+                  viewportHeight: viewport,
+                  child: _Hero(
+                    height: _frameHeight(context, viewport),
+                    scroll: _scrollValue,
+                    intro: _intro,
+                    breath: _breath,
+                    clipIndex: _clipIndex,
+                    video: _videoReady ? _video : null,
+                  ),
+                ),
+              );
+            },
           ),
-          SliverToBoxAdapter(
-            child: _RatioFrame(
-              frameKey: const Key('collection-frame'),
-              child: _CollectionFrame(
-                controller: _marquePages,
-                clock: _fieldClock,
-                onOpen: _openMarque,
-              ),
-            ),
+          SliverLayoutBuilder(
+            builder: (context, sliver) {
+              return SliverToBoxAdapter(
+                child: _RatioFrame(
+                  frameKey: const Key('collection-frame'),
+                  viewportHeight: sliver.viewportMainAxisExtent,
+                  child: _CollectionFrame(
+                    controller: _marquePages,
+                    clock: _fieldClock,
+                    onOpen: _openMarque,
+                  ),
+                ),
+              );
+            },
           ),
           SliverToBoxAdapter(child: _Magazine(scroll: _scrollValue)),
           const SliverToBoxAdapter(child: SizedBox(height: Gap.xxxl)),
@@ -374,44 +382,46 @@ class _HomeScreenState extends State<HomeScreen>
   }
 }
 
+/// Frame height is derived from the visible scroll viewport, not the physical
+/// screen. `Shell` already removes the safe area and the bottom navigation, so
+/// using `MediaQuery.size.height` here pushed the monogram below the fold.
+double _frameHeight(BuildContext context, double viewportHeight) {
+  final view = MediaQuery.sizeOf(context);
+  final ratio = HomeFrameMetrics.useDeviceRatio
+      ? view.width / viewportHeight
+      : HomeFrameMetrics.ratio;
+  return math.min(
+        view.width * HomeFrameMetrics.widthFill,
+        viewportHeight * HomeFrameMetrics.heightFill * ratio,
+      ) /
+      ratio;
+}
+
 /// A strict ratio window. Everything inside it — film, monogram, collection
-/// cards — is clipped to the same frame; the surrounding page stays black.
-/// [extraBottom] is scroll runway, not extra picture: the frame itself keeps
-/// its ratio while giving the next chapter room to arrive.
+/// cards — is clipped to the same frame; the surrounding page stays on one
+/// ground colour so there is no hard seam between chapters.
 class _RatioFrame extends StatelessWidget {
-  const _RatioFrame({this.frameKey, required this.child, this.extraBottom = 0});
+  const _RatioFrame({
+    this.frameKey,
+    required this.viewportHeight,
+    required this.child,
+  });
 
   final Key? frameKey;
+  final double viewportHeight;
   final Widget child;
-  final double extraBottom;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Sliver children get an unbounded height, so the viewport — not the
-        // incoming constraints — decides the largest frame available.
-        final view = MediaQuery.sizeOf(context);
-        final ratio = HomeFrameMetrics.useDeviceRatio
-            ? view.width / view.height
-            : HomeFrameMetrics.ratio;
-        final width = math.min(
-          constraints.maxWidth * HomeFrameMetrics.widthFill,
-          view.height * HomeFrameMetrics.heightFill * ratio,
-        );
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Center(
-              child: SizedBox(
-                key: frameKey,
-                width: width,
-                height: width / ratio,
-                child: ClipRect(child: child),
-              ),
-            ),
-            SizedBox(height: extraBottom),
-          ],
+        final width = constraints.maxWidth * HomeFrameMetrics.widthFill;
+        final height = _frameHeight(context, viewportHeight);
+        return SizedBox(
+          key: frameKey,
+          width: width,
+          height: height,
+          child: ClipRect(child: child),
         );
       },
     );
@@ -480,9 +490,9 @@ class _Hero extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      Color(0x3D08090A),
-                      Color(0x00000000),
-                      Color(0xE608090A),
+                      Color(0x3D050607),
+                      Colors.transparent,
+                      Color(0xE6050607),
                     ],
                     stops: [0.0, 0.42, 1.0],
                   ),
@@ -599,19 +609,19 @@ class _CollectionFrame extends StatelessWidget {
             );
           },
         ),
+        // Shell already applies the top SafeArea; a second one here pushed
+        // the heading out of the first visible pixel of the chapter.
         const IgnorePointer(
-          child: SafeArea(
-            child: Align(
-              alignment: Alignment.topLeft,
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(Gap.l, Gap.m, Gap.l, 0),
-                child: Text(
-                  'The collection',
-                  style: TextStyle(
-                    fontFamily: 'Cormorant',
-                    fontSize: 28,
-                    color: Color(0xDDF1EDE4),
-                  ),
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(Gap.l, Gap.m, Gap.l, 0),
+              child: Text(
+                'The collection',
+                style: TextStyle(
+                  fontFamily: 'Cormorant',
+                  fontSize: 28,
+                  color: Color(0xDDF1EDE4),
                 ),
               ),
             ),
