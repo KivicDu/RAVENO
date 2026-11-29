@@ -7,6 +7,7 @@ import 'package:raveno/screens/onboarding.dart';
 import 'package:raveno/screens/profile.dart';
 import 'package:raveno/screens/splash.dart';
 import 'package:raveno/state/app_state.dart';
+import 'package:raveno/widgets/fluid_field.dart';
 
 Widget _wrap(Widget child, AuthService auth) => AppScope(
   state: AppState(auth),
@@ -131,13 +132,15 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     await tester.tap(find.text('Replay onboarding'));
-    await tester.pumpAndSettle();
+    // The new field breathes continuously; settle would never complete.
+    await tester.pump(const Duration(milliseconds: 1600));
+    await tester.pump();
 
     expect(auth.hasSeenOnboarding, isFalse);
     expect(find.text('Every house begins with an obsession.'), findsOneWidget);
   });
 
-  testWidgets('background glides from left to centre across slides', (
+  testWidgets('background follows the finger during a slide drag', (
     tester,
   ) async {
     final auth = AuthService.inMemory();
@@ -146,39 +149,60 @@ void main() {
     await signIn;
 
     await tester.pumpWidget(_wrap(const OnboardingScreen(), auth));
-    expect(
-      tester.widget<Image>(find.byType(Image)).alignment,
-      Alignment(-1, 0),
+    await tester.pump();
+
+    final field = find.byWidgetPredicate(
+      (widget) => widget is CustomPaint && widget.painter is FluidFieldPainter,
     );
+
+    double fieldPage() {
+      final paint = tester.widget<CustomPaint>(field);
+      return (paint.painter as FluidFieldPainter).page;
+    }
+
+    expect(fieldPage(), 0.0);
+    expect(find.text('R'), findsOneWidget);
+    expect(find.byType(Image), findsNothing);
 
     // No AI-style chrome: no counter, no dots, no Continue on early slides.
     expect(find.text('01 / 03'), findsNothing);
     expect(find.text('Continue'), findsNothing);
+    expect(find.text('swipe →'), findsNothing);
     final page = tester.getRect(find.byType(PageView));
     final skip = tester.getRect(find.text('Skip'));
     expect(skip.center.dx, greaterThan(page.center.dx));
     expect(skip.center.dy, lessThan(page.top + 100));
 
+    // The important part: the field moves while the finger is still down,
+    // not only after the PageView has chosen a destination.
+    final gesture = await tester.startGesture(page.center);
+    await gesture.moveBy(const Offset(-120, 0));
+    await tester.pump();
+    final duringDrag = fieldPage();
+    expect(duringDrag, greaterThan(0.0));
+    expect(duringDrag, lessThan(1.0));
+    await gesture.up();
+    await tester.pump();
+
     await tester.fling(
       find.byType(PageView),
-      const Offset(-400, 0),
+      const Offset(-800, 0),
+      1000,
+    );
+    await tester.pump(const Duration(milliseconds: 5000));
+    await tester.pump();
+
+    expect(fieldPage().round(), 1);
+
+    await tester.fling(
+      find.byType(PageView),
+      const Offset(-800, 0),
       1000,
     );
     await tester.pump(const Duration(milliseconds: 1500));
-    await tester.pumpAndSettle();
+    await tester.pump();
 
-    expect(tester.widget<Image>(find.byType(Image)).alignment, Alignment(0, 0));
-    expect(find.text('Enter RAVENO'), findsNothing);
-
-    await tester.fling(
-      find.byType(PageView),
-      const Offset(-400, 0),
-      1000,
-    );
-    await tester.pump(const Duration(milliseconds: 1500));
-    await tester.pumpAndSettle();
-
-    expect(tester.widget<Image>(find.byType(Image)).alignment, Alignment(1, 0));
+    expect(fieldPage().round(), 2);
     expect(find.text('Enter RAVENO'), findsOneWidget);
   });
 }

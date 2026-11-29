@@ -400,13 +400,16 @@ class _HeroVisual extends StatelessWidget {
         semanticLabel: 'An automobile in motion',
       );
     }
-    return FittedBox(
-      fit: BoxFit.cover,
-      clipBehavior: Clip.antiAlias,
-      child: SizedBox(
-        width: controller.value.size.width,
-        height: controller.value.size.height,
-        child: VideoPlayer(controller),
+    return SizedBox.expand(
+      child: FittedBox(
+        fit: BoxFit.cover,
+        alignment: Alignment.center,
+        clipBehavior: Clip.antiAlias,
+        child: SizedBox(
+          width: controller.value.size.width,
+          height: controller.value.size.height,
+          child: VideoPlayer(controller),
+        ),
       ),
     );
   }

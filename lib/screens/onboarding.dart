@@ -1,16 +1,17 @@
-import 'dart:ui' as ui;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../state/app_state.dart';
 import '../theme/raveno_theme.dart';
 import '../widgets/common.dart';
+import '../widgets/fluid_field.dart';
 import 'shell.dart';
 
-/// Warm tones borrowed from the brand's champagne/bronze palette, used to
-/// keep the introduction from reading as a flat black template.
-const _warmIvory = Color(0xFFEADFCB);
-const _bronze = Color(0xFFC8B28B);
+/// A brand story in three movements: how the house began, what it is made of,
+/// and whom it is for. No counters, dots, eyebrows or instructional chrome.
+typedef _ChapterData = ({
+  String title,
+  String body,
+});
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -19,17 +20,18 @@ class OnboardingScreen extends StatefulWidget {
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-class _OnboardingScreenState extends State<OnboardingScreen> {
-  /// A brand story in three movements, never a product explanation:
-  /// how the house began, what it is made of, and whom it is for.
-  static const slides = [
+class _OnboardingScreenState extends State<OnboardingScreen>
+    with SingleTickerProviderStateMixin {
+  static const slides = <_ChapterData>[
     (
       title: 'Every house begins with an obsession.',
-      body: 'Ours started long before RAVENO had a name — with the cars we could never quite leave behind.',
+      body:
+          'Ours started long before RAVENO had a name — with the cars we could never quite leave behind.',
     ),
     (
       title: 'A car remembers.',
-      body: 'The hands that made it. The roads it has known. The people who cared for it. RAVENO is shaped by those histories.',
+      body:
+          'The hands that made it. The roads it has known. The people who cared for it. RAVENO is shaped by those histories.',
     ),
     (
       title: 'FOR THOSE WHO KNOW.',
@@ -38,11 +40,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   ];
 
   final _controller = PageController();
-  int _page = 0;
+
+  /// A slow, continuous breath underneath the field. It is merged with the
+  /// live PageController, so the background never waits for a page change.
+  late final AnimationController _drift = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 18),
+  )..repeat();
 
   @override
   void dispose() {
     _controller.dispose();
+    _drift.dispose();
     super.dispose();
   }
 
@@ -54,34 +63,35 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final fieldAnimation = Listenable.merge([_controller, _drift]);
+
     return Scaffold(
+      backgroundColor: RavenoColors.midnight,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // One 16:9 frame, drifting from its left third to its right third.
-          _SubmergedPhotograph(page: _page),
-          // Midnight falls only where the words sit; the top stays photographic.
+          AnimatedBuilder(
+            animation: fieldAnimation,
+            builder: (context, _) {
+              final page = _controller.hasClients
+                  ? (_controller.page ?? 0).toDouble()
+                  : 0.0;
+              return FluidField(page: page, time: _drift.value);
+            },
+          ),
+          // The words sit in a low pool of midnight; the centre stays open for
+          // the monogram and the moving light behind it.
           const DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  Color(0x660B0E10),
-                  Color(0x8F0D0B09),
-                  Color(0xF20A0908),
+                  Color(0x0D050607),
+                  Color(0x66050607),
+                  Color(0xF0050607),
                 ],
-                stops: [0.0, 0.42, 1.0],
-              ),
-            ),
-          ),
-          // A low, warm light keeps the palette human rather than monochrome.
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: Alignment(-0.55, -0.35),
-                radius: 0.85,
-                colors: [_bronze.withValues(alpha: 0.12), Color(0x00000000)],
+                stops: [0.0, 0.48, 1.0],
               ),
             ),
           ),
@@ -91,7 +101,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               children: [
                 PageView(
                   controller: _controller,
-                  onPageChanged: (page) => setState(() => _page = page),
                   children: [
                     for (final entry in slides.asMap().entries)
                       _Chapter(
@@ -101,50 +110,48 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       ),
                   ],
                 ),
+                IgnorePointer(
+                  child: AnimatedBuilder(
+                    animation: fieldAnimation,
+                    builder: (context, _) {
+                      final page = _controller.hasClients
+                          ? (_controller.page ?? 0).toDouble()
+                          : 0.0;
+                      return _Monogram(page: page);
+                    },
+                  ),
+                ),
                 Align(
-                  alignment: Alignment.topCenter,
+                  alignment: Alignment.topRight,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(
                       Gap.gutter,
-                      Gap.m,
+                      Gap.s,
                       Gap.gutter,
                       0,
                     ),
-                    child: Row(
-                      children: [
-                        Text(
-                          'RAVENO',
-                          style: RavenoText.wordmark.copyWith(
-                            fontSize: 15,
-                            letterSpacing: 4,
-                            color: _warmIvory.withValues(alpha: 0.75),
+                    // Plain text, deliberately not a Material button:
+                    // no ripple, no hover state, no visible frame.
+                    child: Semantics(
+                      button: true,
+                      label: 'Skip introduction',
+                      onTap: _finish,
+                      child: GestureDetector(
+                        onTap: _finish,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: Gap.s,
+                            vertical: Gap.s,
                           ),
-                        ),
-                        const Spacer(),
-                        // Plain text, deliberately not a Material button:
-                        // no ripple, no hover state, no visible frame.
-                        Semantics(
-                          button: true,
-                          label: 'Skip introduction',
-                          onTap: _finish,
-                          child: GestureDetector(
-                            onTap: _finish,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: Gap.s,
-                                vertical: Gap.s,
-                              ),
-                              child: Text(
-                                'Skip',
-                                style: RavenoText.body.copyWith(
-                                  fontSize: 13,
-                                  color: _warmIvory.withValues(alpha: 0.65),
-                                ),
-                              ),
+                          child: Text(
+                            'Skip',
+                            style: RavenoText.body.copyWith(
+                              fontSize: 13,
+                              color: RavenoColors.ivory.withValues(alpha: 0.65),
                             ),
                           ),
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -157,13 +164,40 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 }
 
-typedef _ChapterData = ({
-  String title,
-  String body,
-});
+/// The one sharp mark in the field. It stays centred and breathes slightly
+/// with the same live page value that drives the background.
+class _Monogram extends StatelessWidget {
+  const _Monogram({required this.page});
 
-/// The same editorial structure on every page; only the photograph and the
-/// sentence change. Text sits low so the image above has room to breathe.
+  final double page;
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = (page / 2).clamp(0.0, 1.0);
+    return Center(
+      child: Transform.scale(
+        scale: 0.98 + progress * 0.04,
+        child: Text(
+          'R',
+          style: const TextStyle(
+            fontFamily: 'Cormorant',
+            fontSize: 122,
+            fontWeight: FontWeight.w500,
+            height: 1,
+            color: Color(0xF0C8B28B),
+            shadows: [
+              Shadow(
+                color: Color(0x803A1114),
+                blurRadius: 32,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _Chapter extends StatelessWidget {
   const _Chapter({
     required this.chapter,
@@ -182,7 +216,7 @@ class _Chapter extends StatelessWidget {
         Gap.gutter,
         0,
         Gap.gutter,
-        Gap.xxl,
+        Gap.xxxl + Gap.l,
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.end,
@@ -191,108 +225,46 @@ class _Chapter extends StatelessWidget {
           Text(
             chapter.title,
             style: RavenoText.display.copyWith(
-              fontSize: 34,
-              height: 1.08,
-              color: _warmIvory,
+              fontSize: 32,
+              height: 1.1,
+              color: RavenoColors.ivory,
             ),
           ),
           const SizedBox(height: Gap.l),
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
+            constraints: const BoxConstraints(maxWidth: 460),
             child: Text(
               chapter.body,
               style: RavenoText.body.copyWith(
                 fontSize: 14,
                 height: 1.55,
-                color: _warmIvory.withValues(alpha: 0.72),
+                color: RavenoColors.ivory.withValues(alpha: 0.72),
               ),
             ),
           ),
-          const SizedBox(height: Gap.xxl),
-          Align(
-            alignment: Alignment.centerRight,
-            child: isLast
-                ? PrimaryButton('Enter RAVENO', onPressed: onEnter)
-                : Text(
-                    'swipe →',
-                    style: RavenoText.caption.copyWith(
-                      fontSize: 12,
-                      color: _warmIvory.withValues(alpha: 0.45),
-                      letterSpacing: 1,
+          if (isLast) ...[
+            const SizedBox(height: Gap.xl),
+            Semantics(
+              button: true,
+              label: 'Enter RAVENO',
+              onTap: onEnter,
+              child: GestureDetector(
+                onTap: onEnter,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: Gap.s),
+                  child: Text(
+                    'Enter RAVENO',
+                    style: RavenoText.label.copyWith(
+                      color: RavenoColors.gold,
+                      letterSpacing: 1.2,
                     ),
                   ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// One 16:9 photograph filling the screen. Its alignment glides from the
-/// left third, through the centre, to the right third across the chapters.
-class _SubmergedPhotograph extends StatefulWidget {
-  const _SubmergedPhotograph({required this.page});
-
-  final int page;
-
-  static Alignment alignmentFor(int page) => Alignment(-1.0 + page, 0);
-
-  @override
-  State<_SubmergedPhotograph> createState() => _SubmergedPhotographState();
-}
-
-class _SubmergedPhotographState extends State<_SubmergedPhotograph>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  );
-  late Alignment _from = _SubmergedPhotograph.alignmentFor(widget.page);
-  late Alignment _to = _from;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller.value = 1;
-  }
-
-  @override
-  void didUpdateWidget(covariant _SubmergedPhotograph oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.page != widget.page) {
-      _from = _to;
-      _to = _SubmergedPhotograph.alignmentFor(widget.page);
-      _controller.forward(from: 0);
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
-        final alignment = Alignment.lerp(_from, _to, _controller.value)!;
-        return SizedBox.expand(
-          child: Opacity(
-            opacity: 0.78,
-            child: ImageFiltered(
-              imageFilter: ui.ImageFilter.blur(sigmaX: 5.5, sigmaY: 5.5),
-              child: Image.asset(
-                'assets/images/on_boarding-bg.jpg',
-                fit: BoxFit.cover,
-                alignment: alignment,
-                semanticLabel: 'An exceptional automobile',
+                ),
               ),
             ),
-          ),
-        );
-      },
+          ],
+        ],
+      ),
     );
   }
 }

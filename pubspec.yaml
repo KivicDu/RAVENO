@@ -52,6 +52,9 @@ flutter:
     - assets/logos/SuperCar/Porsche/porsche-logo-2014-wordmark.png
     - assets/logos/SuperCar/Porsche/porsche-logo-2014.png
 
+  shaders:
+    - shaders/fluid_field.frag
+
   fonts:
     - family: Cormorant
       fonts:
