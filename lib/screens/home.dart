@@ -205,10 +205,6 @@ class _HomeScreenState extends State<HomeScreen>
   final _scrollValue = ValueNotifier<double>(0);
   final _marquePages = PageController(viewportFraction: 1);
 
-  late final AnimationController _intro = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1200),
-  )..forward();
   late final AnimationController _breath = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 14),
@@ -315,7 +311,6 @@ class _HomeScreenState extends State<HomeScreen>
     _scroll.dispose();
     _scrollValue.dispose();
     _marquePages.dispose();
-    _intro.dispose();
     _breath.dispose();
     _fieldClock.dispose();
     super.dispose();
@@ -337,99 +332,45 @@ class _HomeScreenState extends State<HomeScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: HomeFrameMetrics.ground,
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final viewport = constraints.maxHeight;
-          return Stack(
-            children: [
-              CustomScrollView(
-                controller: _scroll,
-                slivers: [
-                  SliverLayoutBuilder(
-                    builder: (context, sliver) {
-                      final frameViewport = sliver.viewportMainAxisExtent;
-                      return SliverToBoxAdapter(
-                        child: _RatioFrame(
-                          frameKey: const Key('hero-frame'),
-                          viewportHeight: frameViewport,
-                          child: _Hero(
-                            height: _frameHeight(context, frameViewport),
-                            scroll: _scrollValue,
-                            breath: _breath,
-                            clipIndex: _clipIndex,
-                            video: _videoReady ? _video : null,
-                          ),
-                        ),
-                      );
-                    },
+      body: CustomScrollView(
+        controller: _scroll,
+        slivers: [
+          SliverLayoutBuilder(
+            builder: (context, sliver) {
+              final viewport = sliver.viewportMainAxisExtent;
+              return SliverToBoxAdapter(
+                child: _RatioFrame(
+                  frameKey: const Key('hero-frame'),
+                  viewportHeight: viewport,
+                  child: _Hero(
+                    height: _frameHeight(context, viewport),
+                    scroll: _scrollValue,
+                    breath: _breath,
+                    clipIndex: _clipIndex,
+                    video: _videoReady ? _video : null,
                   ),
-                  SliverLayoutBuilder(
-                    builder: (context, sliver) {
-                      return SliverToBoxAdapter(
-                        child: _RatioFrame(
-                          frameKey: const Key('collection-frame'),
-                          viewportHeight: sliver.viewportMainAxisExtent,
-                          child: _CollectionFrame(
-                            controller: _marquePages,
-                            clock: _fieldClock,
-                            onOpen: _openMarque,
-                          ),
-                        ),
-                      );
-                    },
+                ),
+              );
+            },
+          ),
+          SliverLayoutBuilder(
+            builder: (context, sliver) {
+              return SliverToBoxAdapter(
+                child: _RatioFrame(
+                  frameKey: const Key('collection-frame'),
+                  viewportHeight: sliver.viewportMainAxisExtent,
+                  child: _CollectionFrame(
+                    controller: _marquePages,
+                    clock: _fieldClock,
+                    onOpen: _openMarque,
                   ),
-                  SliverToBoxAdapter(child: _Magazine(scroll: _scrollValue)),
-                  const SliverToBoxAdapter(child: SizedBox(height: Gap.xxxl)),
-                ],
-              ),
-              // The mark rides the scroll at a slower rate: it lifts out of
-              // the film, settles over the collection and stops there. On the
-              // way back it reverses to its exact starting point. No fade.
-              ValueListenableBuilder<double>(
-                valueListenable: _scrollValue,
-                builder: (context, offset, _) {
-                  final lift = math.min(offset, viewport) * 0.18;
-                  return Positioned(
-                    left: Gap.gutter,
-                    bottom: Gap.xl,
-                    child: IgnorePointer(
-                      child: Transform.translate(
-                        offset: Offset(0, -lift),
-                        child: _MastheadMark(reveal: _intro),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-/// The RAVENO mark. Revealed once on entry, then carried by the scroll until
-/// it settles in the collection — never faded, never restarted.
-class _MastheadMark extends StatelessWidget {
-  const _MastheadMark({required this.reveal});
-
-  final Animation<double> reveal;
-
-  @override
-  Widget build(BuildContext context) {
-    final entrance = CurvedAnimation(
-      parent: reveal,
-      curve: const Interval(0.15, 0.7, curve: Curves.easeOutCubic),
-    );
-    return AnimatedBuilder(
-      animation: entrance,
-      builder: (context, _) => Opacity(
-        opacity: entrance.value,
-        child: Transform.scale(
-          scale: 0.94 + entrance.value * 0.06,
-          child: Text('R', style: _monogramStyle.copyWith(color: _bronze)),
-        ),
+                ),
+              );
+            },
+          ),
+          SliverToBoxAdapter(child: _Magazine(scroll: _scrollValue)),
+          const SliverToBoxAdapter(child: SizedBox(height: Gap.xxxl)),
+        ],
       ),
     );
   }
@@ -481,8 +422,8 @@ class _RatioFrame extends StatelessWidget {
   }
 }
 
-/// One moving film frame. The mark is a page-level overlay so it survives the
-/// scroll into the register; nothing here fades or chrome-clutters it.
+/// One moving film frame with one still mark in its bottom-left corner. The R
+/// has no reveal, no parallax and no fade — it leaves only when its frame does.
 class _Hero extends StatelessWidget {
   const _Hero({
     required this.height,
@@ -532,7 +473,7 @@ class _Hero extends StatelessWidget {
                 ),
               ),
               // The film dissolves completely into the shared ground at its
-              // last pixel; the register opens from that exact same colour.
+              // last pixel; the collection opens from that exact same colour.
               const DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -544,6 +485,23 @@ class _Hero extends StatelessWidget {
                       Color(0xFF050607),
                     ],
                     stops: [0.0, 0.38, 1.0],
+                  ),
+                ),
+              ),
+              // The mark belongs to the film. It sits still, with no reveal,
+              // no parallax and no fade; it simply travels with its frame.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Gap.gutter,
+                  0,
+                  Gap.gutter,
+                  Gap.xl,
+                ),
+                child: Align(
+                  alignment: Alignment.bottomLeft,
+                  child: Text(
+                    'R',
+                    style: _monogramStyle.copyWith(color: _bronze),
                   ),
                 ),
               ),
@@ -661,7 +619,7 @@ class _CollectionFrame extends StatelessWidget {
                     0,
                   ),
                   child: Text(
-                    'COLLECTOR',
+                    'COLLECTION',
                     style: TextStyle(
                       fontFamily: 'Cormorant',
                       fontSize: 28,
@@ -744,9 +702,9 @@ class _MarqueCard extends StatelessWidget {
   }
 }
 
-/// The collector's cars: the houses in the register, made tangible. Same masthead
-/// scale, same ground colour, and each spread names its marque so the story
-/// continues from the collection instead of starting a new pitch.
+/// Editorial spreads: edge-to-edge photographs, type set into the image, no
+/// cards, no labels, no counters. Left deliberately open — the story here is
+/// still being decided, so nothing is imposed on it yet.
 class _Magazine extends StatelessWidget {
   const _Magazine({required this.scroll});
 
@@ -760,12 +718,11 @@ class _Magazine extends StatelessWidget {
         const Padding(
           padding: EdgeInsets.fromLTRB(Gap.gutter, Gap.xxl, Gap.gutter, Gap.xl),
           child: Text(
-            'THE COLLECTION',
+            'The automobiles',
             style: TextStyle(
               fontFamily: 'Cormorant',
-              fontSize: 28,
-              letterSpacing: 4,
-              color: Color(0xE6F1EDE4),
+              fontSize: 46,
+              color: _ivory,
             ),
           ),
         ),
@@ -773,7 +730,7 @@ class _Magazine extends StatelessWidget {
           scroll: scroll,
           image: porsche.gallery.last.image,
           title: porsche.model,
-          detail: '${porsche.marque.toUpperCase()} · 2023 · GT SILVER METALLIC',
+          detail: '2023 · GT Silver Metallic',
           vehicle: porsche,
           alignRight: false,
         ),
@@ -782,7 +739,7 @@ class _Magazine extends StatelessWidget {
           scroll: scroll,
           image: ferrari.threeDImage,
           title: ferrari.model,
-          detail: '${ferrari.marque.toUpperCase()} · 2001 · BURGUNDY',
+          detail: '2001 · Burgundy',
           vehicle: ferrari,
           alignRight: true,
         ),

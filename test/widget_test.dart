@@ -59,24 +59,16 @@ void main() {
     expect(hasAsset('assets/images/hero_poster.png'), isTrue);
 
     await tester.scrollUntilVisible(
-      find.text('COLLECTOR'),
+      find.text('COLLECTION'),
       400,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('COLLECTOR'), findsOneWidget);
-    expect(find.text('THE REGISTER'), findsNothing);
-    expect(find.text('MEMBERS ONLY'), findsNothing);
+    expect(find.text('COLLECTION'), findsOneWidget);
     final collection = tester.getRect(
       find.byKey(const Key('collection-frame')),
     );
     expect(collection.width / collection.height, closeTo(deviceRatio, 0.01));
-    // The mark rides into the collection instead of fading with the film.
-    expect(find.text('R'), findsOneWidget);
-    expect(
-      tester.getTopLeft(find.text('R')).dy,
-      lessThan(hero.top + hero.height - Gap.xl),
-    );
     expect(
       hasAsset('assets/logos/SuperCar/Porsche/porsche-logo-2014-full.png'),
       isTrue,
@@ -119,14 +111,12 @@ void main() {
     );
 
     await tester.scrollUntilVisible(
-      find.text('THE COLLECTION'),
+      find.text('The automobiles'),
       400,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('THE COLLECTION'), findsOneWidget);
-    expect(find.textContaining('PORSCHE ·'), findsOneWidget);
-    expect(find.textContaining('FERRARI ·'), findsOneWidget);
+    expect(find.text('The automobiles'), findsOneWidget);
     expect(find.text('A private automotive society.'), findsNothing);
     expect(find.text('Request Private Viewing'), findsNothing);
     expect(find.text('SUPERCAR'), findsNothing);
@@ -171,20 +161,9 @@ void main() {
     );
     expect(collection.top, closeTo(0, 1));
 
-    // The mark lifts into the collection and stops there — no fade.
-    final markAfter = tester.getRect(find.text('R'));
-    expect(markAfter.top, closeTo(markBefore.top - bodyHeight * 0.18, 1));
-    expect(markAfter.left, closeTo(markBefore.left, 0.5));
-    expect(
-      tester
-          .widget<Opacity>(
-            find
-                .ancestor(of: find.text('R'), matching: find.byType(Opacity))
-                .first,
-          )
-          .opacity,
-      1.0,
-    );
+    // The mark has no parallax and no fade: it belongs to the film frame and
+    // only comes back when that frame is back in view.
+    expect(find.text('R'), findsNothing);
 
     // Scrolling back returns it to the exact starting pixel.
     tester
