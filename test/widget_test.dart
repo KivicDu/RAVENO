@@ -18,24 +18,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1600));
 
     expect(find.text('RAVENO'), findsOneWidget);
-    expect(find.text('Porsche 911 GT3 Touring'), findsOneWidget);
+    expect(find.text('911 GT3 Touring · 2023'), findsOneWidget);
     expect(find.text('The collection'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('The automobiles'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('The automobiles'), findsOneWidget);
-    expect(find.text('A private automotive society.'), findsNothing);
-    expect(find.text('Request Private Viewing'), findsNothing);
 
     bool hasAsset(String asset) => find.byWidgetPredicate((widget) {
       if (widget is! Image || widget.image is! AssetImage) return false;
       return (widget.image as AssetImage).assetName == asset;
     }).evaluate().isNotEmpty;
 
-    expect(hasAsset('assets/images/ferrari_exterior.jpg'), isTrue);
+    expect(hasAsset('assets/images/hero_poster.png'), isTrue);
     expect(
       hasAsset('assets/logos/SuperCar/Porsche/porsche-logo-2014-full.png'),
       isTrue,
@@ -46,6 +37,18 @@ void main() {
       ),
       isTrue,
     );
+
+    await tester.scrollUntilVisible(
+      find.text('The automobiles'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('The automobiles'), findsOneWidget);
+    expect(find.text('A private automotive society.'), findsNothing);
+    expect(find.text('Request Private Viewing'), findsNothing);
+    expect(find.text('SUPERCAR'), findsNothing);
+    expect(find.text('By request'), findsNothing);
   });
 
   testWidgets('reservation distinguishes a hold from a purchase deposit', (
