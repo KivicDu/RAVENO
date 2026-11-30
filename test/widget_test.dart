@@ -19,40 +19,69 @@ void main() {
     );
   });
 
-  testWidgets('bottom index reads as a gallery colophon, not app chrome', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          bottomNavigationBar: RavenoNavBar(
-            selected: Tabs.home,
-            onSelect: (_) {},
+  testWidgets(
+    'bottom index reads as modern museum wayfinding, not app chrome',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            bottomNavigationBar: RavenoNavBar(
+              selected: Tabs.home,
+              onSelect: (_) {},
+            ),
           ),
         ),
-      ),
-    );
+      );
 
-    expect(find.text('Entrance'), findsOneWidget);
-    expect(find.text('Register'), findsOneWidget);
-    expect(find.text('Kept'), findsOneWidget);
-    expect(find.text('Concierge'), findsOneWidget);
-    expect(find.text('Member'), findsOneWidget);
-    expect(find.text('Home'), findsNothing);
-    expect(find.text('Saved'), findsNothing);
-    expect(find.text('Profile'), findsNothing);
+      expect(find.text('ENTRANCE'), findsOneWidget);
+      expect(find.text('REGISTER'), findsOneWidget);
+      expect(find.text('KEPT'), findsOneWidget);
+      expect(find.text('CONCIERGE'), findsOneWidget);
+      expect(find.text('MEMBER'), findsOneWidget);
+      expect(find.text('Home'), findsNothing);
+      expect(find.text('Saved'), findsNothing);
+      expect(find.text('Profile'), findsNothing);
+      expect(find.text('Entrance'), findsNothing);
 
-    final active = tester.widget<Text>(find.text('Entrance'));
-    expect(active.style?.fontFamily, 'Inter');
-    expect(active.style?.fontSize, 11);
-    expect(active.style?.color, const Color(0xFFF1EDE4));
-    final idle = tester.widget<Text>(find.text('Register'));
-    expect(idle.style?.color, const Color(0x66F1EDE4));
+      // Sans only. The Roman numeral and Cormorant catalogue look is gone.
+      final active = tester.widget<Text>(find.text('ENTRANCE'));
+      expect(active.style?.fontFamily, 'Inter');
+      expect(active.style?.fontSize, 10);
+      expect(active.style?.letterSpacing, 1.2);
+      expect(active.style?.fontWeight, FontWeight.w500);
+      expect(active.style?.color, const Color(0xFFF1EDE4));
+      final idle = tester.widget<Text>(find.text('REGISTER'));
+      expect(idle.style?.fontFamily, 'Inter');
+      expect(idle.style?.fontWeight, FontWeight.w400);
+      expect(idle.style?.color, const Color(0x73F1EDE4));
 
-    final numeral = tester.widget<Text>(find.text('I'));
-    expect(numeral.style?.fontFamily, 'Cormorant');
-    expect(numeral.style?.fontSize, 13);
-  });
+      final number = tester.widget<Text>(find.text('01'));
+      expect(number.style?.fontFamily, 'Inter');
+      expect(number.style?.fontSize, 9);
+      expect(
+        number.style?.fontFeatures,
+        contains(const FontFeature.tabularFigures()),
+      );
+
+      // The active room is a full-strength segment of the hairline; the others
+      // stay at the strength of the wall.
+      final activeRule = tester.widget<Container>(
+        find.byKey(const Key('nav-rule-0')),
+      );
+      expect(activeRule.color, const Color(0xFFF1EDE4));
+      final idleRule = tester.widget<Container>(
+        find.byKey(const Key('nav-rule-1')),
+      );
+      expect(idleRule.color, const Color(0x26F1EDE4));
+
+      // Flush left, not centered: the first label sits on the gallery gutter
+      // rather than being centered inside its column.
+      expect(
+        tester.getRect(find.text('ENTRANCE')).left,
+        closeTo(Gap.gutter, 0.5),
+      );
+    },
+  );
 
   testWidgets('splash wordmark stays inside a narrow viewport', (tester) async {
     const width = 240.0;

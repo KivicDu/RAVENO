@@ -51,10 +51,14 @@ class Shell extends StatelessWidget {
   }
 }
 
-/// A catalogue colophon, not app chrome. The rooms are named once, no icons
-/// translate them, and the current room is marked by one hairline rather than
-/// a bright tab. It sits on the same ground as the gallery and dissolves into
-/// it, so the bottom of the screen belongs to the exhibition too.
+/// Exhibition wayfinding, not app chrome.
+///
+/// The museum reference here is modern, not classical: flush-left sans-serif
+/// labels, uppercase at a small optical size, two-digit room numbers, and one
+/// hard hairline band. No icons, no serif, no gold, no pill. The current room
+/// is marked only by turning its segment of the hairline to full ivory; the
+/// rest of the line stays at a hair above the ground. It sits on the same
+/// black as the gallery so the wall and its index read as one surface.
 class RavenoNavBar extends StatelessWidget {
   const RavenoNavBar({
     super.key,
@@ -67,40 +71,49 @@ class RavenoNavBar extends StatelessWidget {
   final ValueChanged<int> onSelect;
 
   static const _items = [
-    ('I', 'Entrance'),
-    ('II', 'Register'),
-    ('III', 'Kept'),
-    ('IV', 'Concierge'),
-    ('V', 'Member'),
+    ('01', 'ENTRANCE'),
+    ('02', 'REGISTER'),
+    ('03', 'KEPT'),
+    ('04', 'CONCIERGE'),
+    ('05', 'MEMBER'),
   ];
+
+  static const _idleLabel = Color(0x73F1EDE4);
+  static const _idleNumber = Color(0x40F1EDE4);
+  static const _idleRule = Color(0x26F1EDE4);
 
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: const BoxDecoration(color: RavenoColors.ground),
-      child: Stack(
-        children: [
-          // No border: the bar fades up from the same ground the wall ends on.
-          const Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 12,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0x00050607), Color(0xFF050607)],
-                ),
-              ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // One continuous line across the whole width. The active room owns
+            // its segment at full strength; the others barely register.
+            Row(
+              children: [
+                for (var index = 0; index < _items.length; index++)
+                  Expanded(
+                    child: Container(
+                      key: Key('nav-rule-$index'),
+                      height: 1,
+                      color: index == selected ? RavenoColors.ivory : _idleRule,
+                    ),
+                  ),
+              ],
             ),
-          ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(0, Gap.m, 0, Gap.s),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Gap.gutter,
+                Gap.m,
+                Gap.gutter,
+                Gap.m,
+              ),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   for (final (index, room) in _items.indexed)
                     Expanded(
@@ -110,40 +123,47 @@ class RavenoNavBar extends StatelessWidget {
                         child: InkResponse(
                           onTap: () => onSelect(index),
                           child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
                                 room.$1,
                                 style: TextStyle(
-                                  fontFamily: 'Cormorant',
-                                  fontSize: 13,
-                                  height: 1,
-                                  letterSpacing: 1,
-                                  color: index == selected
-                                      ? RavenoColors.gold
-                                      : const Color(0x4DF1EDE4),
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                room.$2,
-                                maxLines: 1,
-                                overflow: TextOverflow.fade,
-                                softWrap: false,
-                                style: TextStyle(
                                   fontFamily: 'Inter',
-                                  fontSize: 11,
-                                  height: 14 / 11,
+                                  fontSize: 9,
+                                  height: 1,
+                                  letterSpacing: 0.6,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
                                   color: index == selected
                                       ? RavenoColors.ivory
-                                      : const Color(0x66F1EDE4),
+                                      : _idleNumber,
                                 ),
                               ),
                               const SizedBox(height: Gap.xs),
-                              Container(
-                                width: index == selected ? 18 : 0,
-                                height: 1,
-                                color: RavenoColors.gold,
+                              // Flush left, never centered: the tab bar habit
+                              // of centering every label is the thing to lose.
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  room.$2,
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 10,
+                                    height: 1.2,
+                                    letterSpacing: 1.2,
+                                    fontWeight: index == selected
+                                        ? FontWeight.w500
+                                        : FontWeight.w400,
+                                    color: index == selected
+                                        ? RavenoColors.ivory
+                                        : _idleLabel,
+                                  ),
+                                ),
                               ),
                             ],
                           ),
@@ -153,8 +173,8 @@ class RavenoNavBar extends StatelessWidget {
                 ],
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
