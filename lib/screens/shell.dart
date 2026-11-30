@@ -52,13 +52,13 @@ class Shell extends StatelessWidget {
   }
 }
 
-/// A quiet tab index.
+/// A small plaque, not a tab bar.
 ///
-/// Standard mobile nouns, one thin line icon each, and no numbers or invented
-/// room names. Familiarity is the point: the visitor should never decode the
-/// navigation. The museum feeling comes from the material instead — a single
-/// ground, hairline-thin icons, sentence-case labels, and one continuous rule
-/// that lets the bar dissolve into the wall. No gold, no pill, no badge.
+/// Five thin icons sit on one dark plate with a bronze hairline, floating a
+/// little above the floor. Only the room you are in is named; the rest stay
+/// silent. The plate reserves its own space so the gallery above never loses a
+/// pixel, and it uses the same black as the wall so it reads as an object in
+/// the room rather than app chrome.
 class RavenoNavBar extends StatelessWidget {
   const RavenoNavBar({
     super.key,
@@ -66,7 +66,7 @@ class RavenoNavBar extends StatelessWidget {
     required this.onSelect,
   });
 
-  /// Pass -1 when no tab is highlighted.
+  /// Pass -1 when no room is highlighted.
   final int selected;
   final ValueChanged<int> onSelect;
 
@@ -78,27 +78,27 @@ class RavenoNavBar extends StatelessWidget {
     (RIconType.profile, 'Profile'),
   ];
 
-  static const _idle = Color(0x6BF1EDE4);
-  static const _rule = Color(0x1FF1EDE4);
+  static const _idle = Color(0x61F1EDE4);
+  static const _plate = Color(0xF20A0C0D);
+  static const _edge = Color(0x2EC8B28B);
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(color: RavenoColors.ground),
+    return ColoredBox(
+      color: RavenoColors.ground,
       child: SafeArea(
         top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // One continuous line, the same weight as the gallery's hairlines.
-            Container(key: const Key('nav-rule'), height: 1, color: _rule),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Gap.s,
-                Gap.s + 1,
-                Gap.s,
-                Gap.s,
-              ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.s, Gap.xl, Gap.s),
+          child: DecoratedBox(
+            key: const Key('nav-plate'),
+            decoration: BoxDecoration(
+              color: _plate,
+              border: Border.all(color: _edge),
+              borderRadius: BorderRadius.circular(2),
+            ),
+            child: SizedBox(
+              height: 52,
               child: Row(
                 children: [
                   for (final (index, item) in _items.indexed)
@@ -106,38 +106,46 @@ class RavenoNavBar extends StatelessWidget {
                       child: Semantics(
                         button: true,
                         selected: index == selected,
+                        label: item.$2,
+                        excludeSemantics: true,
                         child: InkResponse(
                           onTap: () => onSelect(index),
+                          splashColor: const Color(0x14C8B28B),
+                          highlightColor: Colors.transparent,
                           child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               RIcon(
                                 item.$1,
                                 size: 18,
                                 color: index == selected
-                                    ? RavenoColors.ivory
+                                    ? RavenoColors.gold
                                     : _idle,
                               ),
                               const SizedBox(height: 3),
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  item.$2,
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  style: TextStyle(
-                                    fontFamily: 'Inter',
-                                    fontSize: 10,
-                                    height: 1.2,
-                                    letterSpacing: 0.1,
-                                    fontWeight: index == selected
-                                        ? FontWeight.w500
-                                        : FontWeight.w400,
-                                    color: index == selected
-                                        ? RavenoColors.ivory
-                                        : _idle,
-                                  ),
-                                ),
+                              // One word at a time. The empty slot keeps every
+                              // icon on the same line when the label changes.
+                              SizedBox(
+                                height: 11,
+                                child: index == selected
+                                    ? FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          item.$2,
+                                          maxLines: 1,
+                                          softWrap: false,
+                                          style: const TextStyle(
+                                            fontFamily: 'Inter',
+                                            fontSize: 9.5,
+                                            height: 1.1,
+                                            letterSpacing: 0.3,
+                                            fontWeight: FontWeight.w500,
+                                            color: RavenoColors.ivory,
+                                          ),
+                                        ),
+                                      )
+                                    : null,
                               ),
                             ],
                           ),
@@ -147,7 +155,7 @@ class RavenoNavBar extends StatelessWidget {
                 ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

@@ -20,9 +20,7 @@ void main() {
     );
   });
 
-  testWidgets('bottom index keeps familiar labels and quiet line icons', (
-    tester,
-  ) async {
+  testWidgets('bottom plaque names only the current room', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -34,35 +32,39 @@ void main() {
       ),
     );
 
-    // Everyday mobile nouns; nothing to decode.
+    // One word on the plate, not five. The other rooms stay silent until
+    // entered.
     expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Collection'), findsOneWidget);
-    expect(find.text('Saved'), findsOneWidget);
-    expect(find.text('Concierge'), findsOneWidget);
-    expect(find.text('Profile'), findsOneWidget);
+    for (final quiet in ['Collection', 'Saved', 'Concierge', 'Profile']) {
+      expect(find.text(quiet), findsNothing);
+    }
     for (final gone in ['ENTRANCE', 'REGISTER', 'KEPT', 'MEMBER', '01']) {
       expect(find.text(gone), findsNothing);
     }
 
     final active = tester.widget<Text>(find.text('Home'));
     expect(active.style?.fontFamily, 'Inter');
-    expect(active.style?.fontSize, 10);
-    expect(active.style?.letterSpacing, 0.1);
+    expect(active.style?.fontSize, 9.5);
+    expect(active.style?.letterSpacing, 0.3);
     expect(active.style?.fontWeight, FontWeight.w500);
     expect(active.style?.color, const Color(0xFFF1EDE4));
-    final idle = tester.widget<Text>(find.text('Collection'));
-    expect(idle.style?.fontWeight, FontWeight.w400);
-    expect(idle.style?.color, const Color(0x6BF1EDE4));
 
-    // One thin outline icon per tab; no fills, no gold, no badges.
+    // Five thin outline icons; only the current room is warmed by bronze.
     final icons = tester.widgetList<RIcon>(find.byType(RIcon)).toList();
     expect(icons, hasLength(5));
     expect(icons.first.type, RIconType.home);
-    expect(icons.first.color, const Color(0xFFF1EDE4));
-    expect(icons[1].color, const Color(0x6BF1EDE4));
+    expect(icons.first.color, RavenoColors.gold);
+    expect(icons[1].color, const Color(0x61F1EDE4));
 
-    final rule = tester.widget<Container>(find.byKey(const Key('nav-rule')));
-    expect(rule.color, const Color(0x1FF1EDE4));
+    // A small plate with a bronze hairline, floating on the same ground as
+    // the gallery — not a full-width strip of app chrome.
+    final plate = tester.widget<DecoratedBox>(
+      find.byKey(const Key('nav-plate')),
+    );
+    final decoration = plate.decoration as BoxDecoration;
+    expect(decoration.color, const Color(0xF20A0C0D));
+    expect(decoration.border, Border.all(color: const Color(0x2EC8B28B)));
+    expect(decoration.borderRadius, BorderRadius.circular(2));
   });
 
   testWidgets('splash wordmark stays inside a narrow viewport', (tester) async {
