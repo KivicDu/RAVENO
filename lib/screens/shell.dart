@@ -209,7 +209,6 @@ class RavenoNavBar extends StatelessWidget {
     'assets/logos/SuperCar/Ferrari/ferrari-logo-2002.png',
     'assets/logos/SuperCar/Porsche/porsche-logo-2014.png',
     'assets/logos/SuperCar/Lamborghini/lamborghini-logo-1998.png',
-    'assets/logos/SuperCar/McLaren/mclaren-logo-2018.png',
     'assets/logos/SuperCar/Aston Martin/aston-martin-logo-1987.png',
   ];
 
