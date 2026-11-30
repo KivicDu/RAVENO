@@ -7,8 +7,8 @@ so two people can move quickly without overwriting each other.
 
 | Branch | Purpose | Who merges into it |
 |---|---|---|
-| `main` | Stable, demo-ready, always green | `develop` only, by pull request |
-| `develop` | Integration of in-flight frontend work | feature branches, by pull request |
+| `main` | Stable, demo-ready, always green | `develop` only, by pull request (merge commit) |
+| `develop` | Integration of in-flight frontend work | feature branches, by pull request (squash) |
 | `feat/<area>-<change>` | A new surface or capability | author deletes after merge |
 | `fix/<area>-<change>` | A defect fix | author deletes after merge |
 | `docs/<change>` | Documentation only | author deletes after merge |
@@ -27,6 +27,8 @@ Rules:
 - Short-lived. If a branch is older than a few days, rebase it.
 - Only the author force-pushes, and only with `--force-with-lease`. Never
   force-push `main` or `develop`.
+- `main` and `develop` are protected: direct pushes from collaborators, force
+  pushes and deletion are blocked, and the `Flutter checks` CI job must pass.
 
 ### Start a change
 
@@ -60,6 +62,24 @@ git switch develop
 git pull --ff-only
 git branch -d feat/collection-viewing-room
 ```
+
+### Promote `develop` to `main`
+
+Only when the app is demo-ready. Open a pull request from `develop` to `main`
+and use a **merge commit**, not squash and not rebase:
+
+```bash
+gh pr create --base main --head develop --title "Release: <milestone>"
+gh pr merge --merge          # keep develop in main's history
+```
+
+Why: squash-promoting an integration branch creates a new commit on `main` that
+`develop` does not contain. The next release then looks like it is re-applying
+work that already shipped. A merge commit preserves the shared ancestor and
+keeps every later comparison honest. Do not delete `develop`.
+
+Feature branches still squash into `develop`. That keeps the day-to-day history
+linear and readable while the release history stays connected.
 
 ## 2. Commits
 
@@ -98,8 +118,9 @@ A pull request is ready when:
 - [ ] `docs/openapi.yaml` and `docs/API_CONTRACT.md` are updated together when a
       payload changes.
 
-Squash-merge. Delete the branch. Never merge your own contract change into
-`develop` without the backend owner seeing it.
+Squash-merge a feature pull request; delete the feature branch. Use a merge
+commit for `develop` → `main`; keep `develop`. Never merge your own contract
+change into `develop` without the backend owner seeing it.
 
 ## 4. Data safety
 
