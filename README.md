@@ -76,8 +76,10 @@ test/                   widget and entry-flow tests
 
 ## Branches
 
-- `main` — stable and demo-ready. Pull requests only.
-- `develop` — integration branch. Features land here first.
+- `main` — stable and demo-ready. Pull requests only; `develop` is promoted
+  with a merge commit so history stays connected.
+- `develop` — integration branch. Feature branches land here first by squash
+  merge.
 - `feat/*`, `fix/*`, `docs/*`, `chore/*` — short-lived, one UI area each.
 
 The full workflow is in [`CONTRIBUTING.md`](CONTRIBUTING.md).
