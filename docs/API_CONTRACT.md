@@ -10,14 +10,14 @@ describes what the interface needs; both sides review changes together.
 
 ## Conventions
 
-- Base URL: `https://<host>/v1`. The client reads it from
+- Base URL: `https://<host>/v1`. The client must read it from
   `--dart-define=API_BASE_URL=...`; never hard-code a host.
 - JSON, UTF-8, `camelCase` keys.
 - Timestamps: ISO-8601 UTC, e.g. `2026-12-01T09:30:00Z`.
 - IDs are opaque strings. Never parse them.
 - Authenticated requests send `Authorization: Bearer <accessToken>`.
 - Lists return `{ "items": [...] }`. Pagination is cursor-based when a list can
-  grow; today only works and enquiries might.
+  grow; today only works might.
 - `POST /enquiries` accepts an `Idempotency-Key` header so a retry does not
   create a duplicate request.
 
