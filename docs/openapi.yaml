@@ -1,0 +1,566 @@
+openapi: 3.1.0
+info:
+  title: RAVENO API
+  version: 0.1.0-draft
+  summary: Draft contract between the RAVENO Flutter client and the backend.
+  description: |
+    This document describes what the current Flutter client needs. It is a
+    draft: the backend repository implements it, and both sides review changes
+    together. The YAML is normative; `docs/API_CONTRACT.md` explains intent and
+    migration order.
+
+    Deliberate omissions: a work carries no price, mileage, colour or
+    specification. Those fields are added only when the archive holds real
+    values and the design has approved showing them.
+  contact:
+    name: Kivic
+    url: https://github.com/KivicDu
+servers:
+  - url: https://api.raveno.example/v1
+    description: Placeholder. Replace with the staging host before integration.
+tags:
+  - name: Auth
+  - name: Collector
+  - name: Collection
+  - name: Saved
+  - name: Enquiries
+  - name: System
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      tags: [System]
+      summary: Service health
+      operationId: getHealth
+      security: []
+      responses:
+        '200':
+          description: Service is up
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    const: ok
+  /auth/session:
+    post:
+      tags: [Auth]
+      summary: Sign in
+      operationId: createSession
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignInRequest'
+      responses:
+        '200':
+          description: Session created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    delete:
+      tags: [Auth]
+      summary: Sign out
+      operationId: deleteSession
+      responses:
+        '204':
+          description: Session revoked
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /collector:
+    get:
+      tags: [Collector]
+      summary: Current collector
+      operationId: getCollector
+      responses:
+        '200':
+          description: The signed-in collector
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Collector'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    patch:
+      tags: [Collector]
+      summary: Update the current collector
+      operationId: updateCollector
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                displayName:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+      responses:
+        '200':
+          description: Updated collector
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Collector'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /wings:
+    get:
+      tags: [Collection]
+      summary: List marque rooms
+      operationId: listWings
+      responses:
+        '200':
+          description: Rooms in display order
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Wing'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /wings/{slug}:
+    parameters:
+      - $ref: '#/components/parameters/WingSlug'
+    get:
+      tags: [Collection]
+      summary: One marque room
+      operationId: getWing
+      responses:
+        '200':
+          description: The room
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Wing'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /wings/{slug}/works:
+    parameters:
+      - $ref: '#/components/parameters/WingSlug'
+    get:
+      tags: [Collection]
+      summary: Works on a room's walls
+      operationId: listWingWorks
+      responses:
+        '200':
+          description: Works in hanging order
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Work'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /works:
+    get:
+      tags: [Collection]
+      summary: Search works across all rooms
+      operationId: listWorks
+      parameters:
+        - name: q
+          in: query
+          description: Free-text match on model or marque name.
+          schema:
+            type: string
+            maxLength: 120
+        - name: wing
+          in: query
+          description: Restrict to one wing slug.
+          schema:
+            type: string
+        - name: cursor
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 40
+      responses:
+        '200':
+          description: Matching works
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Work'
+                  nextCursor:
+                    type: [string, 'null']
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /works/{id}:
+    parameters:
+      - $ref: '#/components/parameters/WorkId'
+    get:
+      tags: [Collection]
+      summary: One work
+      operationId: getWork
+      responses:
+        '200':
+          description: The work
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Work'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /saved:
+    get:
+      tags: [Saved]
+      summary: The collector's shortlist
+      operationId: listSaved
+      responses:
+        '200':
+          description: Saved works, newest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SavedEntry'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /saved/{workId}:
+    parameters:
+      - $ref: '#/components/parameters/WorkId'
+    put:
+      tags: [Saved]
+      summary: Save a work
+      operationId: saveWork
+      responses:
+        '200':
+          description: Already saved, or saved now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedEntry'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Saved]
+      summary: Remove a work from the shortlist
+      operationId: unsaveWork
+      responses:
+        '204':
+          description: Removed, or was not saved
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /enquiries:
+    post:
+      tags: [Enquiries]
+      summary: Send a private viewing, enquiry or sourcing request
+      operationId: createEnquiry
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          description: A client-generated key so retries do not duplicate.
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnquiryRequest'
+      responses:
+        '201':
+          description: Request received
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnquiryReceipt'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    WingSlug:
+      name: slug
+      in: path
+      required: true
+      description: Stable room identifier, e.g. `ferrari`.
+      schema:
+        type: string
+        pattern: '^[a-z0-9-]+$'
+    WorkId:
+      name: id
+      in: path
+      required: true
+      description: Opaque work identifier.
+      schema:
+        type: string
+  responses:
+    Unauthorized:
+      description: Missing or invalid session
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Resource does not exist
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ValidationError:
+      description: One or more fields are invalid
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    RateLimited:
+      description: Too many requests
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+          description: Seconds to wait before retrying.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    SignInRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+    Session:
+      type: object
+      required: [accessToken, refreshToken, expiresIn, collector]
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        expiresIn:
+          type: integer
+          description: Access token lifetime in seconds.
+          minimum: 60
+        collector:
+          $ref: '#/components/schemas/Collector'
+    Collector:
+      type: object
+      required: [id, displayName, email, createdAt]
+      properties:
+        id:
+          type: string
+        displayName:
+          type: string
+        email:
+          type: string
+          format: email
+        createdAt:
+          type: string
+          format: date-time
+    Wing:
+      type: object
+      required:
+        - slug
+        - name
+        - logoUrl
+        - logoHasColour
+        - doorImageUrl
+        - line
+        - grammar
+        - workCount
+      properties:
+        slug:
+          type: string
+          pattern: '^[a-z0-9-]+$'
+        name:
+          type: string
+        logoUrl:
+          type: string
+          format: uri
+        logoHasColour:
+          type: boolean
+          description: False means the mark is monochrome and the client tints it ivory.
+        doorImageUrl:
+          type: string
+          format: uri
+        line:
+          type: string
+          description: One curatorial sentence shown at the room entrance.
+          maxLength: 180
+        grammar:
+          type: string
+          enum: [grid, wedge, archive]
+          description: Hanging grammar. The client falls back to `grid` for unknown values.
+        workCount:
+          type: integer
+          minimum: 0
+    Work:
+      type: object
+      required:
+        - id
+        - wingSlug
+        - model
+        - year
+        - imageUrl
+        - imageWidth
+        - imageHeight
+        - alt
+        - position
+      properties:
+        id:
+          type: string
+        wingSlug:
+          type: string
+        model:
+          type: string
+        year:
+          type: integer
+          minimum: 1885
+          maximum: 2100
+        imageUrl:
+          type: string
+          format: uri
+        imageWidth:
+          type: integer
+          minimum: 1
+        imageHeight:
+          type: integer
+          minimum: 1
+        alt:
+          type: string
+          description: Accessible description, not visible copy.
+        position:
+          type: integer
+          minimum: 0
+    SavedEntry:
+      type: object
+      required: [workId, savedAt]
+      properties:
+        workId:
+          type: string
+        savedAt:
+          type: string
+          format: date-time
+    EnquiryRequest:
+      type: object
+      additionalProperties: false
+      required: [kind, subject, name, email, message]
+      properties:
+        kind:
+          type: string
+          enum: [private_viewing, private_enquiry, bespoke_sourcing]
+        subject:
+          type: string
+          maxLength: 160
+        workId:
+          type: string
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        email:
+          type: string
+          format: email
+        message:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        preferredTiming:
+          type: string
+          maxLength: 160
+    EnquiryReceipt:
+      type: object
+      required: [id, status, createdAt]
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          const: received
+        createdAt:
+          type: string
+          format: date-time
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - bad_request
+                - unauthorized
+                - forbidden
+                - not_found
+                - conflict
+                - validation_failed
+                - rate_limited
+                - internal
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
