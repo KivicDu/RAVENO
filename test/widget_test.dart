@@ -7,6 +7,7 @@ import 'package:raveno/screens/home.dart';
 import 'package:raveno/screens/reservation.dart';
 import 'package:raveno/screens/shell.dart';
 import 'package:raveno/screens/splash.dart';
+import 'package:raveno/screens/wing.dart';
 import 'package:raveno/state/app_state.dart';
 import 'package:raveno/theme/raveno_theme.dart';
 import 'package:raveno/widgets/fluid_field.dart';
@@ -86,7 +87,9 @@ void main() {
     );
   });
 
-  testWidgets('a tab change pulls the room up from the strip', (tester) async {
+  testWidgets('a tab change pulls the vestibule up from the strip', (
+    tester,
+  ) async {
     final auth = AuthService.inMemory();
     await tester.pumpWidget(
       AppScope(
@@ -95,7 +98,7 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 1600));
-    expect(find.text('Search marque or model'), findsNothing);
+    expect(find.byKey(const Key('vestibule')), findsNothing);
     expect(find.text('R'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('tab-Collection')));
@@ -103,14 +106,127 @@ void main() {
 
     // Halfway through, the new room is rising over the old one; both are
     // still on screen, so the page is pulled up rather than swapped.
-    expect(find.text('Search marque or model'), findsOneWidget);
+    expect(find.byKey(const Key('vestibule')), findsOneWidget);
     expect(find.text('R'), findsOneWidget);
     expect(find.text('Collection'), findsOneWidget);
 
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Search marque or model'), findsOneWidget);
+    expect(find.byKey(const Key('vestibule')), findsOneWidget);
     expect(find.text('R'), findsNothing);
     expect(find.text('Home'), findsNothing);
+
+    // Three ways in, and none of the inventory furniture that used to live
+    // here.
+    for (final marque in ['Ferrari', 'Lamborghini', 'Porsche']) {
+      expect(find.byKey(Key('door-$marque')), findsOneWidget);
+    }
+    expect(find.text('Search marque or model'), findsNothing);
+    expect(find.text('THE CURATED VAULT'), findsNothing);
+    expect(find.text('Selected for distinction'), findsNothing);
+    expect(find.text('Design preview · illustrative inventory'), findsNothing);
+  });
+
+  testWidgets('a door opens its own room and a work opens the viewing room', (
+    tester,
+  ) async {
+    final auth = AuthService.inMemory();
+    await tester.pumpWidget(
+      AppScope(
+        state: AppState(auth),
+        child: const MaterialApp(home: Shell()),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 1600));
+    await tester.tap(find.byKey(const Key('tab-Collection')));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    await tester.tap(find.byKey(const Key('door-Ferrari')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // Ferrari is hung on its own grammar, with only the object and its year.
+    expect(find.byKey(const Key('room-ferrari')), findsOneWidget);
+    expect(
+      find.text('Maranello builds its road cars from the racetrack outward.'),
+      findsOneWidget,
+    );
+    expect(find.text('12Cilindri'), findsOneWidget);
+    expect(find.text('2024'), findsOneWidget);
+    expect(find.text('Enquire privately'), findsOneWidget);
+    expect(find.text('Price'), findsNothing);
+    expect(find.text('Mileage'), findsNothing);
+    expect(find.text('Specifications'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('work-Ferrari-0')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // Standing in front of one work: no crop, no specification, no counter.
+    expect(find.byKey(const Key('viewing-room')), findsOneWidget);
+    expect(find.text('12Cilindri'), findsOneWidget);
+    expect(find.text('2024'), findsOneWidget);
+    expect(find.text('01 / 04'), findsNothing);
+
+    await tester.tap(find.byType(QuietBack).last);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key('room-ferrari')), findsOneWidget);
+  });
+
+  testWidgets('each door leads to a room with a different hanging', (
+    tester,
+  ) async {
+    final auth = AuthService.inMemory();
+    await tester.pumpWidget(
+      AppScope(
+        state: AppState(auth),
+        child: const MaterialApp(home: Shell()),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 1600));
+    await tester.tap(find.byKey(const Key('tab-Collection')));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    const rooms = {
+      'Ferrari': 'room-ferrari',
+      'Lamborghini': 'room-lamborghini',
+      'Porsche': 'room-porsche',
+    };
+    for (final entry in rooms.entries) {
+      await tester.tap(find.byKey(Key('door-${entry.key}')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byKey(Key(entry.value)), findsOneWidget);
+      await tester.tap(find.byType(QuietBack).last);
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+  });
+
+  testWidgets('the index finds a work and opens it', (tester) async {
+    final auth = AuthService.inMemory();
+    await tester.pumpWidget(
+      AppScope(
+        state: AppState(auth),
+        child: const MaterialApp(home: Shell()),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 1600));
+    await tester.tap(find.byKey(const Key('tab-Collection')));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    await tester.tap(find.byKey(const Key('index-open')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.byKey(const Key('index-room')), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Revuelto');
+    await tester.pump();
+    expect(find.byKey(const Key('index-result-Lamborghini-0')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('index-result-Lamborghini-0')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.byKey(const Key('viewing-room')), findsOneWidget);
+    expect(find.text('2023'), findsOneWidget);
   });
 
   testWidgets('splash wordmark stays inside a narrow viewport', (tester) async {
