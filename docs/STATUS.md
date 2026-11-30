@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-01 · commit at the time of writing: `39066fc`
+Last updated: 2026-12-01
 
 This is the honest map of what is real and what is theatre. Update it when a
 surface changes state.
