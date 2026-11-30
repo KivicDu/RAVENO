@@ -24,12 +24,19 @@ flutter:
   assets:
     - assets/images/
     - assets/videos/
-    # Prototype Ferrari gallery: only the four selected stills are bundled;
-    # the supplied archive itself is left untouched.
+    # Supplied archive stills, bundled selectively. The archive itself stays
+    # untouched; each room uses a different plate from the one on Home.
     - assets/cars/Ferrari/Ferrari 12cilindri/imgs/ferrari-12cilindri-interior-cockpit-desk.png
+    - assets/cars/Ferrari/Ferrari 12cilindri/imgs/ferrari-12cilindri-aerodynamics-intro-mob-new.png
+    - assets/cars/Ferrari/Ferrari 12cilindri/imgs/ferrari-12cilindri-aerodynamics-underbody-desk.png
     - assets/cars/Ferrari/Ferrari 296 GTS/imgs/ferrari-296-gts-intro-mob.jpeg
+    - assets/cars/Ferrari/Ferrari 296 GTS/imgs/ferrari-296-gts-aerodynamics-cover-desk.jpeg
     - assets/cars/Ferrari/Ferrari Daytona SP3/imgs/ferrari-daytona-sp3-design-focus-1.jpeg
+    - assets/cars/Ferrari/Ferrari Daytona SP3/imgs/ferrari-daytona-sp3-engine-focus-new.jpeg
     - assets/cars/Ferrari/Ferrari SF90 Stradale/imgs/5ceb99a880b248729778dd84-m-01-intro.jpeg
+    - assets/cars/Ferrari/Ferrari SF90 Stradale/imgs/5cee65588d87af0adcbec4de-mobile-hotspot-design-open.png
+    - assets/cars/Lamborghini/Revuelto/imgs/gallery1-mobile.jpg
+    - assets/cars/Lamborghini/Temerario/imgs/gallery3-mobile.jpg
     - assets/logos/Boutique/Apollo Automobil/apollo-logo-2016.png
     - assets/logos/Boutique/Czinger/czinger-logo-2019.png
     - assets/logos/Boutique/De Tomaso/de-tomaso-logo-2022.png
