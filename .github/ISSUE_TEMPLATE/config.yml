@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Working agreement
+    url: https://github.com/KivicDu/RAVENO/blob/develop/CONTRIBUTING.md
+    about: Branches, commits, reviews and data-safety rules.
+  - name: Design language
+    url: https://github.com/KivicDu/RAVENO/blob/develop/docs/DESIGN.md
+    about: The visual grammar and the content rules for a room.

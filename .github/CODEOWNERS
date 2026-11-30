@@ -1,0 +1,6 @@
+# Default owner. Add area owners as the team grows.
+* @KivicDu
+
+# Contract changes need both sides to look.
+/docs/openapi.yaml @KivicDu
+/docs/API_CONTRACT.md @KivicDu
