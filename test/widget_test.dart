@@ -1,14 +1,24 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:raveno/auth/auth_service.dart';
 import 'package:raveno/data/vehicle.dart';
 import 'package:raveno/main.dart';
 import 'package:raveno/screens/home.dart';
 import 'package:raveno/screens/reservation.dart';
 import 'package:raveno/screens/shell.dart';
 import 'package:raveno/screens/splash.dart';
+import 'package:raveno/state/app_state.dart';
 import 'package:raveno/theme/raveno_theme.dart';
 import 'package:raveno/widgets/fluid_field.dart';
 import 'package:raveno/widgets/icons.dart';
+
+bool marqueAsset(WidgetTester tester, String name) => find
+    .byWidgetPredicate((widget) {
+      if (widget is! Image || widget.image is! AssetImage) return false;
+      return (widget.image as AssetImage).assetName.endsWith('/$name');
+    })
+    .evaluate()
+    .isNotEmpty;
 
 void main() {
   testWidgets('home screen shows the wordmark', (tester) async {
@@ -20,7 +30,9 @@ void main() {
     );
   });
 
-  testWidgets('bottom plaque names only the current room', (tester) async {
+  testWidgets('bottom strip keeps five silent marks and names one room', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -32,8 +44,7 @@ void main() {
       ),
     );
 
-    // One word on the plate, not five. The other rooms stay silent until
-    // entered.
+    // At rest: five marks, no words. Only the room in use is named.
     expect(find.text('Home'), findsOneWidget);
     for (final quiet in ['Collection', 'Saved', 'Concierge', 'Profile']) {
       expect(find.text(quiet), findsNothing);
@@ -49,22 +60,57 @@ void main() {
     expect(active.style?.fontWeight, FontWeight.w500);
     expect(active.style?.color, const Color(0xFFF1EDE4));
 
-    // Five thin outline icons; only the current room is warmed by bronze.
+    // Four line marks plus the rotating marque crest.
     final icons = tester.widgetList<RIcon>(find.byType(RIcon)).toList();
-    expect(icons, hasLength(5));
+    expect(icons, hasLength(4));
     expect(icons.first.type, RIconType.home);
     expect(icons.first.color, RavenoColors.gold);
     expect(icons[1].color, const Color(0x61F1EDE4));
 
-    // A small plate with a bronze hairline, floating on the same ground as
-    // the gallery — not a full-width strip of app chrome.
-    final plate = tester.widget<DecoratedBox>(
-      find.byKey(const Key('nav-plate')),
+    // The Collection mark is the owner's archive: Ferrari first, then the
+    // next marque after the slow rotation.
+    expect(marqueAsset(tester, 'ferrari-logo-2002.png'), isTrue);
+    await tester.pump(const Duration(milliseconds: 2900));
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(marqueAsset(tester, 'porsche-logo-2014.png'), isTrue);
+
+    // One full-width black strip with a hairline, not a floating card.
+    final strip = tester.widget<DecoratedBox>(
+      find.byKey(const Key('nav-strip')),
     );
-    final decoration = plate.decoration as BoxDecoration;
-    expect(decoration.color, const Color(0xF20A0C0D));
-    expect(decoration.border, Border.all(color: const Color(0x2EC8B28B)));
-    expect(decoration.borderRadius, BorderRadius.circular(2));
+    final decoration = strip.decoration as BoxDecoration;
+    expect(decoration.color, RavenoColors.ground);
+    expect(
+      decoration.border,
+      const Border(top: BorderSide(color: Color(0x14F1EDE4))),
+    );
+  });
+
+  testWidgets('a tab change pulls the room up from the strip', (tester) async {
+    final auth = AuthService.inMemory();
+    await tester.pumpWidget(
+      AppScope(
+        state: AppState(auth),
+        child: const MaterialApp(home: Shell()),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 1600));
+    expect(find.text('Search marque or model'), findsNothing);
+    expect(find.text('R'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('tab-Collection')));
+    await tester.pump(const Duration(milliseconds: 120));
+
+    // Halfway through, the new room is rising over the old one; both are
+    // still on screen, so the page is pulled up rather than swapped.
+    expect(find.text('Search marque or model'), findsOneWidget);
+    expect(find.text('R'), findsOneWidget);
+    expect(find.text('Collection'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Search marque or model'), findsOneWidget);
+    expect(find.text('R'), findsNothing);
+    expect(find.text('Home'), findsNothing);
   });
 
   testWidgets('splash wordmark stays inside a narrow viewport', (tester) async {
