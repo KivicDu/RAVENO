@@ -79,7 +79,7 @@ void main() {
     await tester.pump();
 
     expect(auth.hasSeenOnboarding, isTrue);
-    expect(find.text('ENTRANCE'), findsOneWidget);
+    expect(find.text('Home'), findsOneWidget);
   });
 
   testWidgets('sign out then sign in again uses a live context', (
@@ -110,7 +110,7 @@ void main() {
     await tester.pump();
 
     expect(auth.isSignedIn, isTrue);
-    expect(find.text('ENTRANCE'), findsOneWidget);
+    expect(find.text('Home'), findsOneWidget);
   });
 
   testWidgets('debug replay restarts the onboarding chapters', (tester) async {

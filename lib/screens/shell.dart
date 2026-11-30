@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../state/app_state.dart';
 import '../theme/raveno_theme.dart';
+import '../widgets/icons.dart';
 import 'collection.dart';
 import 'concierge.dart';
 import 'home.dart';
@@ -51,14 +52,13 @@ class Shell extends StatelessWidget {
   }
 }
 
-/// Exhibition wayfinding, not app chrome.
+/// A quiet tab index.
 ///
-/// The museum reference here is modern, not classical: flush-left sans-serif
-/// labels, uppercase at a small optical size, two-digit room numbers, and one
-/// hard hairline band. No icons, no serif, no gold, no pill. The current room
-/// is marked only by turning its segment of the hairline to full ivory; the
-/// rest of the line stays at a hair above the ground. It sits on the same
-/// black as the gallery so the wall and its index read as one surface.
+/// Standard mobile nouns, one thin line icon each, and no numbers or invented
+/// room names. Familiarity is the point: the visitor should never decode the
+/// navigation. The museum feeling comes from the material instead — a single
+/// ground, hairline-thin icons, sentence-case labels, and one continuous rule
+/// that lets the bar dissolve into the wall. No gold, no pill, no badge.
 class RavenoNavBar extends StatelessWidget {
   const RavenoNavBar({
     super.key,
@@ -66,21 +66,20 @@ class RavenoNavBar extends StatelessWidget {
     required this.onSelect,
   });
 
-  /// Pass -1 when no room is highlighted.
+  /// Pass -1 when no tab is highlighted.
   final int selected;
   final ValueChanged<int> onSelect;
 
   static const _items = [
-    ('01', 'ENTRANCE'),
-    ('02', 'REGISTER'),
-    ('03', 'KEPT'),
-    ('04', 'CONCIERGE'),
-    ('05', 'MEMBER'),
+    (RIconType.home, 'Home'),
+    (RIconType.collection, 'Collection'),
+    (RIconType.bookmark, 'Saved'),
+    (RIconType.concierge, 'Concierge'),
+    (RIconType.profile, 'Profile'),
   ];
 
-  static const _idleLabel = Color(0x73F1EDE4);
-  static const _idleNumber = Color(0x40F1EDE4);
-  static const _idleRule = Color(0x26F1EDE4);
+  static const _idle = Color(0x6BF1EDE4);
+  static const _rule = Color(0x1FF1EDE4);
 
   @override
   Widget build(BuildContext context) {
@@ -91,31 +90,18 @@ class RavenoNavBar extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // One continuous line across the whole width. The active room owns
-            // its segment at full strength; the others barely register.
-            Row(
-              children: [
-                for (var index = 0; index < _items.length; index++)
-                  Expanded(
-                    child: Container(
-                      key: Key('nav-rule-$index'),
-                      height: 1,
-                      color: index == selected ? RavenoColors.ivory : _idleRule,
-                    ),
-                  ),
-              ],
-            ),
+            // One continuous line, the same weight as the gallery's hairlines.
+            Container(key: const Key('nav-rule'), height: 1, color: _rule),
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                Gap.gutter,
-                Gap.m,
-                Gap.gutter,
-                Gap.m,
+                Gap.s,
+                Gap.s + 1,
+                Gap.s,
+                Gap.s,
               ),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final (index, room) in _items.indexed)
+                  for (final (index, item) in _items.indexed)
                     Expanded(
                       child: Semantics(
                         button: true,
@@ -123,45 +109,33 @@ class RavenoNavBar extends StatelessWidget {
                         child: InkResponse(
                           onTap: () => onSelect(index),
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
-                                room.$1,
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 9,
-                                  height: 1,
-                                  letterSpacing: 0.6,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
-                                  color: index == selected
-                                      ? RavenoColors.ivory
-                                      : _idleNumber,
-                                ),
+                              RIcon(
+                                item.$1,
+                                size: 18,
+                                color: index == selected
+                                    ? RavenoColors.ivory
+                                    : _idle,
                               ),
-                              const SizedBox(height: Gap.xs),
-                              // Flush left, never centered: the tab bar habit
-                              // of centering every label is the thing to lose.
+                              const SizedBox(height: 3),
                               FittedBox(
                                 fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
                                 child: Text(
-                                  room.$2,
+                                  item.$2,
                                   maxLines: 1,
                                   softWrap: false,
                                   style: TextStyle(
                                     fontFamily: 'Inter',
                                     fontSize: 10,
                                     height: 1.2,
-                                    letterSpacing: 1.2,
+                                    letterSpacing: 0.1,
                                     fontWeight: index == selected
                                         ? FontWeight.w500
                                         : FontWeight.w400,
                                     color: index == selected
                                         ? RavenoColors.ivory
-                                        : _idleLabel,
+                                        : _idle,
                                   ),
                                 ),
                               ),
