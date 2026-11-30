@@ -90,7 +90,7 @@ field on the face of the collection.
 - Full-width `#050607` strip, five hairline icons, fixed height.
 - Labels appear only after a tap; default is icon-only.
 - The Collection icon rotates bronze-tinted marque marks every 2.8 s:
-  Ferrari → Porsche → Lamborghini → McLaren → Aston Martin.
+  Ferrari → Porsche → Lamborghini → Aston Martin.
 - The selected page rises from the tab that opened it.
 
 ## Accessibility
