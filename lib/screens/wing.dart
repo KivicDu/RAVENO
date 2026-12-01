@@ -29,6 +29,13 @@ const _copyStyle = TextStyle(
   fontWeight: FontWeight.w400,
   color: _quiet,
 );
+const _crestNameStyle = TextStyle(
+  fontFamily: 'Cormorant',
+  fontSize: 28,
+  height: 34 / 28,
+  fontWeight: FontWeight.w500,
+  color: RavenoColors.ivory,
+);
 
 /// A room arrives the way it would in a museum: the same ground simply clears
 /// and the wall is there. No slide, no card, no shadow.
@@ -72,12 +79,12 @@ class QuietBack extends StatelessWidget {
   }
 }
 
-/// One wing, hung by its own grammar. The emblem and the single sentence are
+/// One marque, hung by its own grammar. The emblem and the single sentence are
 /// the only words at the entrance; everything below is object and year.
-class WingScreen extends StatelessWidget {
-  const WingScreen({super.key, required this.wing});
+class MarqueScreen extends StatelessWidget {
+  const MarqueScreen({super.key, required this.marque});
 
-  final Wing wing;
+  final Marque marque;
 
   @override
   Widget build(BuildContext context) {
@@ -87,10 +94,11 @@ class WingScreen extends StatelessWidget {
         child: Stack(
           children: [
             Positioned.fill(
-              child: switch (wing.grammar) {
-                RoomGrammar.grid => _GridRoom(wing: wing),
-                RoomGrammar.wedge => _WedgeRoom(wing: wing),
-                RoomGrammar.archive => _ArchiveRoom(wing: wing),
+              child: switch (marque.grammar) {
+                RoomGrammar.grid => _GridRoom(marque: marque),
+                RoomGrammar.wedge => _WedgeRoom(marque: marque),
+                RoomGrammar.archive => _ArchiveRoom(marque: marque),
+                RoomGrammar.crest => _CrestRoom(marque: marque),
               },
             ),
             const Positioned(top: 2, left: 2, child: QuietBack()),
@@ -102,41 +110,91 @@ class WingScreen extends StatelessWidget {
 }
 
 class _Emblem extends StatelessWidget {
-  const _Emblem({required this.wing, required this.size});
+  const _Emblem({required this.marque, required this.size});
 
-  final Wing wing;
+  final Marque marque;
   final double size;
 
   @override
   Widget build(BuildContext context) {
     return Image.asset(
-      wing.logo,
+      marque.logo,
       width: size,
       fit: BoxFit.contain,
-      semanticLabel: wing.name,
-      color: wing.preserveLogoColor ? null : RavenoColors.ivory,
-      colorBlendMode: wing.preserveLogoColor ? null : BlendMode.srcIn,
+      semanticLabel: marque.name,
+      color: marque.preserveLogoColor ? null : RavenoColors.ivory,
+      colorBlendMode: marque.preserveLogoColor ? null : BlendMode.srcIn,
     );
   }
 }
 
 class _EntranceLine extends StatelessWidget {
-  const _EntranceLine({required this.wing});
+  const _EntranceLine({required this.marque});
 
-  final Wing wing;
+  final Marque marque;
 
   @override
   Widget build(BuildContext context) {
-    return Text(wing.line, style: _copyStyle);
+    return Text(marque.line, style: _copyStyle);
+  }
+}
+
+/// A room that exists before its works arrive. The crest holds the wall on
+/// its own; nothing is invented to fill the space.
+class _CrestRoom extends StatelessWidget {
+  const _CrestRoom({required this.marque});
+
+  final Marque marque;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      key: Key('room-${marque.slug}'),
+      padding: const EdgeInsets.only(bottom: Gap.xxl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 96),
+          Center(child: _Emblem(marque: marque, size: 132)),
+          const SizedBox(height: 40),
+          Center(
+            child: Text(
+              marque.name,
+              textAlign: TextAlign.center,
+              style: _crestNameStyle,
+            ),
+          ),
+          const SizedBox(height: Gap.l),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 48),
+            child: Text(
+              marque.line,
+              textAlign: TextAlign.center,
+              style: _copyStyle,
+            ),
+          ),
+          const SizedBox(height: Gap.xxxl),
+          const Center(
+            child: SizedBox(
+              width: 40,
+              height: 1,
+              child: ColoredBox(color: _hairline),
+            ),
+          ),
+          const SizedBox(height: Gap.xl),
+          _Enquire(marque: marque, alignment: Alignment.center),
+        ],
+      ),
+    );
   }
 }
 
 /// Ferrari — a pit lane. A single oxblood rule runs the full height of the
 /// wall; works hang to its right, stepping in and out like cars on the grid.
 class _GridRoom extends StatelessWidget {
-  const _GridRoom({required this.wing});
+  const _GridRoom({required this.marque});
 
-  final Wing wing;
+  final Marque marque;
 
   @override
   Widget build(BuildContext context) {
@@ -164,20 +222,28 @@ class _GridRoom extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _Emblem(wing: wing, size: 56),
+                    _Emblem(marque: marque, size: 56),
                     const SizedBox(height: 20),
-                    _EntranceLine(wing: wing),
+                    _EntranceLine(marque: marque),
                   ],
                 ),
               ),
               const SizedBox(height: 44),
-              for (var i = 0; i < wing.works.length; i++)
+              for (var i = 0; i < marque.works.length; i++)
                 _Wipe(
                   duration: 340,
                   from: const Offset(-28, 0),
-                  child: _GridWork(wing: wing, work: wing.works[i], index: i),
+                  child: _GridWork(
+                    marque: marque,
+                    work: marque.works[i],
+                    index: i,
+                  ),
                 ),
-              _Enquire(wing: wing, alignment: Alignment.centerLeft, left: 56),
+              _Enquire(
+                marque: marque,
+                alignment: Alignment.centerLeft,
+                left: 56,
+              ),
             ],
           ),
         ],
@@ -188,12 +254,12 @@ class _GridRoom extends StatelessWidget {
 
 class _GridWork extends StatelessWidget {
   const _GridWork({
-    required this.wing,
+    required this.marque,
     required this.work,
     required this.index,
   });
 
-  final Wing wing;
+  final Marque marque;
   final Work work;
   final int index;
 
@@ -205,9 +271,10 @@ class _GridWork extends StatelessWidget {
       button: true,
       label: work.label,
       child: GestureDetector(
-        key: Key('work-${wing.name}-$index'),
+        key: Key('work-${marque.name}-$index'),
         behavior: HitTestBehavior.opaque,
-        onTap: () => openRoom(context, ViewingRoom(wing: wing, initial: index)),
+        onTap: () =>
+            openRoom(context, ViewingRoom(marque: marque, initial: index)),
         child: Padding(
           padding: EdgeInsets.only(left: inset, bottom: 44),
           child: Column(
@@ -236,9 +303,9 @@ class _GridWork extends StatelessWidget {
 /// Lamborghini — tall blades stepping down and to the right. Nothing else
 /// competes with the cut of the prints.
 class _WedgeRoom extends StatelessWidget {
-  const _WedgeRoom({required this.wing});
+  const _WedgeRoom({required this.marque});
 
-  final Wing wing;
+  final Marque marque;
 
   @override
   Widget build(BuildContext context) {
@@ -254,20 +321,24 @@ class _WedgeRoom extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                _Emblem(wing: wing, size: 56),
+                _Emblem(marque: marque, size: 56),
                 const SizedBox(height: 20),
-                Text(wing.line, textAlign: TextAlign.end, style: _copyStyle),
+                Text(marque.line, textAlign: TextAlign.end, style: _copyStyle),
               ],
             ),
           ),
           const SizedBox(height: 44),
-          for (var i = 0; i < wing.works.length; i++)
+          for (var i = 0; i < marque.works.length; i++)
             _Wipe(
               duration: 380,
               from: const Offset(36, 48),
-              child: _WedgeWork(wing: wing, work: wing.works[i], index: i),
+              child: _WedgeWork(
+                marque: marque,
+                work: marque.works[i],
+                index: i,
+              ),
             ),
-          _Enquire(wing: wing, alignment: Alignment.centerRight, right: 24),
+          _Enquire(marque: marque, alignment: Alignment.centerRight, right: 24),
         ],
       ),
     );
@@ -276,12 +347,12 @@ class _WedgeRoom extends StatelessWidget {
 
 class _WedgeWork extends StatelessWidget {
   const _WedgeWork({
-    required this.wing,
+    required this.marque,
     required this.work,
     required this.index,
   });
 
-  final Wing wing;
+  final Marque marque;
   final Work work;
   final int index;
 
@@ -296,9 +367,10 @@ class _WedgeWork extends StatelessWidget {
       button: true,
       label: work.label,
       child: GestureDetector(
-        key: Key('work-${wing.name}-$index'),
+        key: Key('work-${marque.name}-$index'),
         behavior: HitTestBehavior.opaque,
-        onTap: () => openRoom(context, ViewingRoom(wing: wing, initial: index)),
+        onTap: () =>
+            openRoom(context, ViewingRoom(marque: marque, initial: index)),
         child: Padding(
           padding: EdgeInsets.fromLTRB(right, 0, right, 48),
           child: Column(
@@ -328,9 +400,9 @@ class _WedgeWork extends StatelessWidget {
 /// Porsche — an archive table. One small print at a time, centred, with a
 /// hairline between studies and a great deal of black air around them.
 class _ArchiveRoom extends StatelessWidget {
-  const _ArchiveRoom({required this.wing});
+  const _ArchiveRoom({required this.marque});
 
-  final Wing wing;
+  final Marque marque;
 
   @override
   Widget build(BuildContext context) {
@@ -343,30 +415,30 @@ class _ArchiveRoom extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: 80),
-          Center(child: _Emblem(wing: wing, size: 44)),
+          Center(child: _Emblem(marque: marque, size: 44)),
           const SizedBox(height: 20),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 48),
             child: Text(
-              wing.line,
+              marque.line,
               textAlign: TextAlign.center,
               style: _copyStyle,
             ),
           ),
           const SizedBox(height: 48),
-          for (var i = 0; i < wing.works.length; i++) ...[
+          for (var i = 0; i < marque.works.length; i++) ...[
             _Fade(
               duration: 520,
               child: _ArchiveWork(
-                wing: wing,
-                work: wing.works[i],
+                marque: marque,
+                work: marque.works[i],
                 index: i,
                 width: width * 0.62,
               ),
             ),
-            if (i != wing.works.length - 1) const _ArchiveRule(),
+            if (i != marque.works.length - 1) const _ArchiveRule(),
           ],
-          _Enquire(wing: wing, alignment: Alignment.center, bottom: 20),
+          _Enquire(marque: marque, alignment: Alignment.center, bottom: 20),
         ],
       ),
     );
@@ -375,13 +447,13 @@ class _ArchiveRoom extends StatelessWidget {
 
 class _ArchiveWork extends StatelessWidget {
   const _ArchiveWork({
-    required this.wing,
+    required this.marque,
     required this.work,
     required this.index,
     required this.width,
   });
 
-  final Wing wing;
+  final Marque marque;
   final Work work;
   final int index;
   final double width;
@@ -392,9 +464,10 @@ class _ArchiveWork extends StatelessWidget {
       button: true,
       label: work.label,
       child: GestureDetector(
-        key: Key('work-${wing.name}-$index'),
+        key: Key('work-${marque.name}-$index'),
         behavior: HitTestBehavior.opaque,
-        onTap: () => openRoom(context, ViewingRoom(wing: wing, initial: index)),
+        onTap: () =>
+            openRoom(context, ViewingRoom(marque: marque, initial: index)),
         child: Column(
           children: [
             SizedBox(
@@ -433,14 +506,14 @@ class _ArchiveRule extends StatelessWidget {
 
 class _Enquire extends StatelessWidget {
   const _Enquire({
-    required this.wing,
+    required this.marque,
     required this.alignment,
     this.left = 0,
     this.right = 0,
     this.bottom = 0,
   });
 
-  final Wing wing;
+  final Marque marque;
   final Alignment alignment;
   final double left;
   final double right;
@@ -455,7 +528,7 @@ class _Enquire extends StatelessWidget {
         child: TextButton(
           onPressed: () => openScreen(
             context,
-            EnquiryFormScreen(kind: FormKind.enquiry, subject: wing.name),
+            EnquiryFormScreen(kind: FormKind.enquiry, subject: marque.name),
           ),
           style: TextButton.styleFrom(
             minimumSize: const Size(44, 44),
@@ -519,11 +592,11 @@ class _Fade extends StatelessWidget {
 
 /// A viewing room: one print, uncropped, on the same ground. No specification
 /// is invented — the label is the object and its year. Swipe sideways for the
-/// next work in the wing; drag down or use the mark to leave.
+/// next work in the marque; drag down or use the mark to leave.
 class ViewingRoom extends StatefulWidget {
-  const ViewingRoom({super.key, required this.wing, this.initial = 0});
+  const ViewingRoom({super.key, required this.marque, this.initial = 0});
 
-  final Wing wing;
+  final Marque marque;
   final int initial;
 
   @override
@@ -558,9 +631,9 @@ class _ViewingRoomState extends State<ViewingRoom> {
                 child: PageView.builder(
                   key: const Key('viewing-room'),
                   controller: _pages,
-                  itemCount: widget.wing.works.length,
+                  itemCount: widget.marque.works.length,
                   itemBuilder: (context, index) {
-                    final work = widget.wing.works[index];
+                    final work = widget.marque.works[index];
                     return Stack(
                       fit: StackFit.expand,
                       children: [

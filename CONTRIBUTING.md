@@ -93,7 +93,7 @@ Areas: `Home`, `Collection`, `Rooms`, `Index`, `Nav`, `Saved`, `Concierge`,
 `Profile`, `Auth`, `API`, `Docs`, `Chore`.
 
 ```text
-Collection: open as a vestibule of three doors
+Collection: hang seventeen doors in three tiers
 Nav: drop McLaren from the rotating mark
 API: add saved works to the contract
 ```

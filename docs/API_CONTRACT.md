@@ -67,13 +67,15 @@ release.
 
 ### Wing
 
-One marque room. `grammar` tells the client which hanging to use; the client
-falls back to `grid` for an unknown value.
+One marque room. The collection hangs seventeen of them in three tiers:
+`supercar` (6), `hypercar` (5), `boutique` (6). `grammar` tells the client which
+hanging to use; the client falls back to `grid` for an unknown value.
 
 ```json
 {
   "slug": "ferrari",
   "name": "Ferrari",
+  "tier": "supercar",
   "logoUrl": "https://cdn.example.com/marques/ferrari.png",
   "logoHasColour": true,
   "doorImageUrl": "https://cdn.example.com/rooms/ferrari-door.jpg",
@@ -83,8 +85,28 @@ falls back to `grid` for an unknown value.
 }
 ```
 
+A marque whose archive holds only a crest returns `doorImageUrl: null`,
+`grammar: "crest"` and `workCount: 0`. The client shows a waiting room; it never
+borrows another marque's photograph to fill the gap.
+
+```json
+{
+  "slug": "mclaren",
+  "name": "McLaren",
+  "tier": "supercar",
+  "logoUrl": "https://cdn.example.com/marques/mclaren.png",
+  "logoHasColour": false,
+  "doorImageUrl": null,
+  "line": "The archive for this marque is in preparation.",
+  "grammar": "crest",
+  "workCount": 0
+}
+```
+
 `logoHasColour: false` means the mark is monochrome and the client tints it
-ivory. Do not pre-tint it server-side.
+ivory. Do not pre-tint it server-side. `tier: "boutique"` is invitation-only;
+the API enforces access. The current UI renders all Boutique doors open and
+does not simulate a VIP toggle.
 
 ### Work
 
@@ -151,8 +173,8 @@ record:
 | Login | `AuthService` mock | `POST /auth/session` |
 | Profile | static | `GET /collector` |
 | Sign out | `AuthService` | `DELETE /auth/session` |
-| Vestibule | `const wings` | `GET /wings` |
-| Room | `const wings` | `GET /wings/{slug}` + `GET /wings/{slug}/works` |
+| Vestibule | `const marques` | `GET /wings` |
+| Room | `const marques` | `GET /wings/{slug}` + `GET /wings/{slug}/works` |
 | Viewing room | the room payload | `GET /works/{id}` only if the list is stale |
 | Index | local search | `GET /works?q=&wing=` (local fallback allowed) |
 | Saved | in-memory `Vehicle` ids | `GET /saved`, `PUT /saved/{workId}`, `DELETE /saved/{workId}` |
@@ -169,8 +191,9 @@ Do this in order; each step keeps the app runnable.
 1. **Session.** Implement `AuthService` against `/auth/session`; persist the
    token and refresh it on 401. Login and sign-out screens do not change.
 2. **Read-only collection.** Add a repository that maps `/wings` and
-   `/wings/{slug}/works` into the existing `Wing`/`Work` classes. Remove
-   `const wings` only when the repository is stable.
+   `/wings/{slug}/works` into the existing `Marque`/`Work` classes. Remove
+   `const marques` only when the repository is stable. Enforce Boutique access
+   here, not in the client.
 3. **Saved.** Add `/saved`; migrate the saved screen from `Vehicle` to `Work`.
    Keep the legacy vehicle shortlist working until the migration is complete.
 4. **Enquiries.** Submit the existing form. Show a real failure state; do not
@@ -187,7 +210,9 @@ Do this in order; each step keeps the app runnable.
 - The server never renames a field without a version bump or a deprecation
   window.
 - Any change to `Wing.grammar` needs a design review; it changes how a room
-  hangs.
+  hangs. `crest` is a real hanging for a room with no works yet.
+- Boutique access is a server decision. The client may label the door, but must
+  not own the unlock.
 - Media lives behind a CDN with long-lived cache headers. Public collection
   images may be public; anything collector-specific uses a signed URL.
 - No secrets in the repository. Backend credentials stay in the backend

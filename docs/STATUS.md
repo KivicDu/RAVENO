@@ -11,13 +11,14 @@ surface changes state.
 |---|---|
 | Splash → onboarding → login → shell | Session persists through `shared_preferences` |
 | Home film and gallery | Four local loops, stills, gallery threshold |
-| Collection vestibule | Three doors, one ground, no inventory chrome |
-| Ferrari / Lamborghini / Porsche rooms | Local `const wings`, distinct grammar per room |
+| Collection vestibule | Three tiers — Supercars 6, Hypercars 5, Boutique 6 — seventeen doors on one ground, no inventory chrome |
+| Ferrari / Lamborghini / Porsche rooms | Local `const marques`, distinct grammar per room |
+| Fourteen crest rooms | Logo-only marques wait with a crest and one honest line; no borrowed photographs |
 | Viewing room | `BoxFit.contain`, swipe between works, drag down to leave |
-| Index | Local search over `wings` |
+| Index | Local search over all seventeen marques and their works |
 | Navigation | Five tabs, label on tap, page rise, rotating marque mark |
 | Theme and shared widgets | Tokens, `GIcon` set, common controls |
-| Tests | `flutter test --timeout 60s` — 18 passing |
+| Tests | `flutter test --timeout 60s` — 21 passing |
 | Debug APK | `flutter build apk --debug` succeeds |
 
 ## Mocked or local-only
@@ -26,7 +27,7 @@ surface changes state.
 |---|---|---|
 | Login | Any valid email and an 8-character password is accepted | `POST /auth/session` |
 | Session token | `mock:<timestamp>` stored locally | Access + refresh token |
-| Collection data | `lib/data/exhibition.dart` constants | `GET /wings` and works |
+| Collection data | `lib/data/exhibition.dart` constants | `GET /wings` and works; Boutique gated server-side |
 | Index | In-memory filter | `GET /works?q=` |
 | Saved | In-memory set of legacy `Vehicle` ids; resets on cold start | `GET/PUT/DELETE /saved` with work ids |
 | Enquiry forms | Validation and a confirmation screen; no network | `POST /enquiries` |
@@ -57,6 +58,10 @@ surface changes state.
   whether to keep one, or add a study number to the year line.
 - Some archive plates were chosen by file name, not by eye. Review each room on
   a device and replace any plate that contains site chrome or the wrong car.
+- Fourteen marques have a crest but no photography. Their rooms are deliberately
+  empty until real works arrive; do not fill them with another marque's car.
+- Boutique doors are open in this UI build. Invitation enforcement belongs to
+  the backend and is not simulated in the client.
 - The vestibule images are cropped by the doorway by design; check that the
   subject still reads at 180 px.
 - `assets/cars/` contains a larger archive than the app bundles. Only the
@@ -68,7 +73,8 @@ surface changes state.
 
 ### M1 — Read-only backend
 
-Session, wings, works and Index against staging. No visual redesign.
+Session, wings, works and Index against staging. No visual redesign. Boutique
+access is enforced by the API, not by a client toggle.
 Exit: the app cold-starts against the API and every current screen still works.
 
 ### M2 — Collector actions
@@ -78,5 +84,5 @@ states. Exit: a collector can save a work and send an enquiry from a room.
 
 ### M3 — Design and release hardening
 
-Device review of all three rooms, image pipeline, accessibility, reduced motion,
-then a signed internal build.
+Device review of the photographed rooms and the crest grammar, image pipeline,
+accessibility, reduced motion, then a signed internal build.

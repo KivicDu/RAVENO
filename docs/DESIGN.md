@@ -50,7 +50,19 @@ Room hairline: `#1FF1EDE4` (12% ivory). Room secondary text: `#A6F1EDE4`
 Spacing: 4 · 8 · 12 · 16 · 24 · 32 · 40. Horizontal gutter: 24. Radius: 2,
 used sparingly. No drop shadows.
 
-## The three room grammars
+## The collection house
+
+Seventeen marques hang in three tiers on one ground: Supercars 6, Hypercars 5,
+Boutique 6. Boutique carries `BY INVITATION` on its door; this UI build opens it,
+and the backend will decide who may enter. Do not add a client toggle.
+
+| Tier | Marques | Note |
+|---|---|---|
+| Supercars | Ferrari, Lamborghini, Porsche, McLaren, Aston Martin, Maserati | The road car, distilled. |
+| Hypercars | Bugatti, Koenigsegg, Pagani, Rimac, Gordon Murray Automotive | Engineering as sculpture. |
+| Boutique | Apollo Automobil, Czinger, De Tomaso, Hennessey, Pininfarina, Zenvo | Held for a small circle. |
+
+## The four room grammars
 
 Each marque hangs its work differently. That difference is the point; do not
 normalise the rooms into one grid.
@@ -60,10 +72,12 @@ normalise the rooms into one grid.
 | Ferrari | The Grid | Landscape works, left offset, stepping 24 px on alternate rows | Left | Oxblood vertical hairline `#3A1114` at the gutter | Wipe from left, 340 ms |
 | Lamborghini | The Wedge | Portrait blades, 48–58% width, stepping right | Right | None | Diagonal from right, 380 ms |
 | Porsche | The Archive | Small centred prints, ~62% width, 40 px hairline between studies | Centre | None | Slow fade, 520 ms |
+| Fourteen crest-only marques | The Waiting Room | One large crest, marque name and one honest line | Centre | None | None |
 
-The vestibule doors are 180 px tall, full width, with a bottom scrim, a small
-emblem, the marque name and one line. The Index is a small glyph, not a search
-field on the face of the collection.
+A photographed marque gets a 180 px full-width door with a bottom scrim, a small
+emblem, the name and one line. A crest-only marque gets a 140 px door: its own
+crest, name and nothing borrowed from another marque. The Index is a small glyph,
+not a search field on the face of the collection.
 
 ## Content rules
 
@@ -71,7 +85,10 @@ field on the face of the collection.
 - One curatorial line per room entrance. It is a sentence, not marketing copy.
 - One `Enquire privately` per room, at the end.
 - The viewing room has no specification, price, mileage, counter or CTA.
-- The Index returns works, not category chips or marketplace filters.
+- The Index returns works and marque doors, not category chips or marketplace
+  filters.
+- A crest-only room says the archive is in preparation. It does not borrow a
+  photograph, invent a model, or imply a work that is not there.
 - Do not invent data to fill a layout. If the archive does not hold a value,
   omit the row.
 
