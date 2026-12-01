@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:raveno/auth/auth_service.dart';
+import 'package:raveno/data/exhibition.dart';
 import 'package:raveno/data/vehicle.dart';
 import 'package:raveno/main.dart';
 import 'package:raveno/screens/home.dart';
@@ -20,6 +21,23 @@ bool marqueAsset(WidgetTester tester, String name) => find
     })
     .evaluate()
     .isNotEmpty;
+
+/// Seventeen doors cannot all sit inside one viewport. Bring a door into view
+/// the way a visitor would walk down the landing, then enter it.
+Future<void> enterDoor(WidgetTester tester, String name) async {
+  final door = find.byKey(Key('door-$name'));
+  if (door.evaluate().isEmpty) {
+    await tester.dragUntilVisible(
+      door,
+      find.byKey(const Key('vestibule')),
+      const Offset(0, -240),
+    );
+    await tester.pump();
+  }
+  await tester.ensureVisible(door);
+  await tester.pump();
+  await tester.tap(door);
+}
 
 void main() {
   testWidgets('home screen shows the wordmark', (tester) async {
@@ -115,11 +133,11 @@ void main() {
     expect(find.text('R'), findsNothing);
     expect(find.text('Home'), findsNothing);
 
-    // Three ways in, and none of the inventory furniture that used to live
-    // here.
-    for (final marque in ['Ferrari', 'Lamborghini', 'Porsche']) {
-      expect(find.byKey(Key('door-$marque')), findsOneWidget);
-    }
+    // The first landing is visible; the rest of the house is reached by
+    // scrolling. None of the inventory furniture is on the walls.
+    expect(find.text('SUPERCARS'), findsOneWidget);
+    expect(find.byKey(const Key('door-Ferrari')), findsOneWidget);
+    expect(marques, hasLength(17));
     expect(find.text('Search marque or model'), findsNothing);
     expect(find.text('THE CURATED VAULT'), findsNothing);
     expect(find.text('Selected for distinction'), findsNothing);
@@ -192,7 +210,7 @@ void main() {
       'Porsche': 'room-porsche',
     };
     for (final entry in rooms.entries) {
-      await tester.tap(find.byKey(Key('door-${entry.key}')));
+      await enterDoor(tester, entry.key);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.byKey(Key(entry.value)), findsOneWidget);
@@ -227,6 +245,97 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     expect(find.byKey(const Key('viewing-room')), findsOneWidget);
     expect(find.text('2023'), findsOneWidget);
+  });
+
+  testWidgets('the vestibule hangs three tiers of seventeen doors', (
+    tester,
+  ) async {
+    final auth = AuthService.inMemory();
+    await tester.pumpWidget(
+      AppScope(
+        state: AppState(auth),
+        child: const MaterialApp(home: Shell()),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 1600));
+    await tester.tap(find.byKey(const Key('tab-Collection')));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    for (final marque in marques) {
+      await tester.dragUntilVisible(
+        find.byKey(Key('door-${marque.name}')),
+        find.byKey(const Key('vestibule')),
+        const Offset(0, -240),
+      );
+      expect(find.byKey(Key('door-${marque.name}')), findsOneWidget);
+      if (marque.name == marquesIn(marque.tier).first.name) {
+        final heading = find.text(marque.tierLabel);
+        if (heading.evaluate().isEmpty) {
+          await tester.dragUntilVisible(
+            heading,
+            find.byKey(const Key('vestibule')),
+            const Offset(0, 240),
+          );
+        }
+        expect(heading, findsOneWidget);
+      }
+    }
+    expect(marques, hasLength(17));
+    expect(marquesIn(MarqueTier.supercar), hasLength(6));
+    expect(marquesIn(MarqueTier.hypercar), hasLength(5));
+    expect(marquesIn(MarqueTier.boutique), hasLength(6));
+  });
+
+  testWidgets('a crest-only marque waits without borrowing a photograph', (
+    tester,
+  ) async {
+    final auth = AuthService.inMemory();
+    await tester.pumpWidget(
+      AppScope(
+        state: AppState(auth),
+        child: const MaterialApp(home: Shell()),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 1600));
+    await tester.tap(find.byKey(const Key('tab-Collection')));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    await enterDoor(tester, 'McLaren');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byKey(const Key('room-mclaren')), findsOneWidget);
+    expect(marqueAsset(tester, 'mclaren-logo-2018.png'), isTrue);
+    expect(
+      find.text('The archive for this marque is in preparation.'),
+      findsOneWidget,
+    );
+    expect(find.text('12Cilindri'), findsNothing);
+    expect(find.byKey(const Key('viewing-room')), findsNothing);
+    expect(find.text('Price'), findsNothing);
+  });
+
+  testWidgets('the boutique doors open here; access is a backend decision', (
+    tester,
+  ) async {
+    final auth = AuthService.inMemory();
+    await tester.pumpWidget(
+      AppScope(
+        state: AppState(auth),
+        child: const MaterialApp(home: Shell()),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 1600));
+    await tester.tap(find.byKey(const Key('tab-Collection')));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    await enterDoor(tester, 'Zenvo');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byKey(const Key('room-zenvo')), findsOneWidget);
+    expect(find.text('Zenvo'), findsOneWidget);
+    expect(find.text('Locked'), findsNothing);
   });
 
   testWidgets('splash wordmark stays inside a narrow viewport', (tester) async {
