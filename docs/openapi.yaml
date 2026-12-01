@@ -419,9 +419,11 @@ components:
           format: date-time
     Wing:
       type: object
+      description: One marque room in the collection house.
       required:
         - slug
         - name
+        - tier
         - logoUrl
         - logoHasColour
         - doorImageUrl
@@ -434,6 +436,10 @@ components:
           pattern: '^[a-z0-9-]+$'
         name:
           type: string
+        tier:
+          type: string
+          enum: [supercar, hypercar, boutique]
+          description: Landing the door hangs on. Boutique is invitation-only at the API.
         logoUrl:
           type: string
           format: uri
@@ -443,14 +449,16 @@ components:
         doorImageUrl:
           type: string
           format: uri
+          nullable: true
+          description: Null when the archive holds only a crest. Never borrow another marque's photograph.
         line:
           type: string
           description: One curatorial sentence shown at the room entrance.
           maxLength: 180
         grammar:
           type: string
-          enum: [grid, wedge, archive]
-          description: Hanging grammar. The client falls back to `grid` for unknown values.
+          enum: [grid, wedge, archive, crest]
+          description: Hanging grammar. `crest` is a waiting room with no works. The client falls back to `grid` for unknown values.
         workCount:
           type: integer
           minimum: 0

@@ -50,9 +50,9 @@ one gallery dissolves into the next; it is intentionally not a slide.
 | File | Surface | Notes |
 |---|---|---|
 | `home.dart` | Home film and gallery | Video loops, four stills, gallery threshold |
-| `collection.dart` | Vestibule | Three 180 px doors and the Index glyph |
-| `wing.dart` | Three rooms and the viewing room | One file because the grammars share labels and motion |
-| `index_room.dart` | Search | Searches the same `wings` data |
+| `collection.dart` | Vestibule | Three tier headings, seventeen doors and the Index glyph |
+| `wing.dart` | Four grammars and the viewing room | One file because the rooms share labels and motion |
+| `index_room.dart` | Search | Searches all `marques` and their works |
 | `saved.dart` | Shortlist | Uses legacy `Vehicle` inventory |
 | `concierge.dart`, `profile.dart`, `society.dart` | Editorial surfaces | Static |
 | `forms.dart` | Viewing / enquiry / sourcing | Validates locally; no submit |
@@ -65,9 +65,10 @@ one gallery dissolves into the next; it is intentionally not a slide.
 There are two inventories, on purpose:
 
 1. **`lib/data/exhibition.dart` — the new collection.**
-   `Wing` (name, emblem, door image, curatorial line, `RoomGrammar`, works) and
-   `Work` (model, year, image). `const wings` holds Ferrari, Lamborghini and
-   Porsche. This is what Collection, the rooms, the viewing room and Index use.
+   `Marque` (name, slug, tier, emblem, optional door image, curatorial line,
+   `RoomGrammar`, works) and `Work` (model, year, image). `const marques` holds
+   all seventeen marques: six Supercars, five Hypercars and six Boutique.
+   This is what Collection, the rooms, the viewing room and Index use.
 
 2. **`lib/data/vehicle.dart` — the legacy stock.**
    `Vehicle` (id, colour, mileage, transmission, gallery, categories) and
@@ -114,6 +115,7 @@ second ivory or a marketplace accent in a screen file.
 | Ferrari work reveal | 340 ms wipe from left | `easeOutCubic` |
 | Lamborghini work reveal | 380 ms diagonal from right | `easeOutCubic` |
 | Porsche work reveal | 520 ms fade | `easeInOutSine` |
+| Crest room | No reveal | The crest is already hanging |
 
 Reveals use one-shot `TweenAnimationBuilder`, never a repeating controller.
 A screen with a continuous animation cannot be driven by `pumpAndSettle`; tests
@@ -131,8 +133,9 @@ Conventions:
   `pumpAndSettle`.
 - After `tester.tap`, pump one frame before the transition duration, otherwise
   the route has not been inserted yet.
-- Rooms expose `Key('room-ferrari')`, `Key('room-lamborghini')`,
-  `Key('room-porsche')`; works expose `Key('work-<Wing>-<index>')`.
+- Rooms expose `Key('room-<slug>')` for all seventeen marques; works expose
+  `Key('work-<Marque>-<index>')`. Vestibule doors expose
+  `Key('door-<marque name>')`.
 - Asset names are asserted by suffix through the `marqueAsset` helper.
 
 ## Extension points
@@ -141,8 +144,9 @@ When the backend is ready, keep the UI still:
 
 1. Add `lib/data/api_client.dart` with the base URL from
    `String.fromEnvironment('API_BASE_URL')`.
-2. Replace `const wings` with a repository that returns the same `Wing`/`Work`
-   shape. The rooms do not change.
+2. Replace `const marques` with a repository that returns the same
+   `Marque`/`Work` shape. The rooms do not change. Boutique gating stays in the
+   API.
 3. Replace `AuthService` internals with the session endpoints.
 4. Add a `SavedRepository` and migrate Saved from `Vehicle.id` to `Work.id`.
 5. Submit `EnquiryFormScreen` to `POST /v1/enquiries`.
