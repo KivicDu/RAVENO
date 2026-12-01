@@ -28,9 +28,16 @@ const _detailStyle = TextStyle(
   fontWeight: FontWeight.w400,
   color: _quiet,
 );
+const _tierStyle = TextStyle(
+  fontFamily: 'Inter',
+  fontSize: 11,
+  height: 16 / 11,
+  fontWeight: FontWeight.w500,
+  color: RavenoColors.gold,
+);
 
-/// The only room in the collection with a job to do. It searches the walls and
-/// returns works, not filter chips and not stock.
+/// The only room in the collection with a job to do. It searches all seventeen
+/// marques and returns doors or works — no chips, no stock language.
 class IndexRoom extends StatefulWidget {
   const IndexRoom({super.key});
 
@@ -44,14 +51,20 @@ class _IndexRoomState extends State<IndexRoom> {
   @override
   Widget build(BuildContext context) {
     final query = _query.trim().toLowerCase();
-    final matches = <({Wing wing, int index, Work work})>[];
+    final marqueMatches = <Marque>[];
+    final workMatches = <({Marque marque, int index, Work work})>[];
+
     if (query.isNotEmpty) {
-      for (final wing in wings) {
-        for (var i = 0; i < wing.works.length; i++) {
-          final work = wing.works[i];
+      for (final marque in marques) {
+        if (marque.name.toLowerCase().contains(query) ||
+            marque.tierLabel.toLowerCase().contains(query)) {
+          marqueMatches.add(marque);
+        }
+        for (var i = 0; i < marque.works.length; i++) {
+          final work = marque.works[i];
           if (work.model.toLowerCase().contains(query) ||
-              wing.name.toLowerCase().contains(query)) {
-            matches.add((wing: wing, index: i, work: work));
+              marque.name.toLowerCase().contains(query)) {
+            workMatches.add((marque: marque, index: i, work: work));
           }
         }
       }
@@ -97,25 +110,34 @@ class _IndexRoomState extends State<IndexRoom> {
                 padding: const EdgeInsets.only(bottom: Gap.xxl),
                 children: [
                   if (query.isEmpty)
-                    for (final wing in wings) _WingRow(wing: wing)
-                  else if (matches.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: Gap.gutter,
-                        vertical: Gap.l,
-                      ),
-                      child: Text(
-                        'Nothing on these walls matches that search.',
-                        style: _detailStyle,
-                      ),
-                    )
-                  else
-                    for (final match in matches)
+                    for (final tier in tiers) ...[
+                      _TierLabel(label: _tierName(tier)),
+                      for (final marque in marquesIn(tier))
+                        _MarqueRow(marque: marque),
+                    ]
+                  else ...[
+                    for (final marque in marqueMatches)
+                      _MarqueRow(marque: marque),
+                    if (workMatches.isNotEmpty)
+                      const _TierLabel(label: 'WORKS'),
+                    for (final match in workMatches)
                       _WorkRow(
-                        wing: match.wing,
+                        marque: match.marque,
                         work: match.work,
                         index: match.index,
                       ),
+                    if (marqueMatches.isEmpty && workMatches.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: Gap.gutter,
+                          vertical: Gap.l,
+                        ),
+                        child: Text(
+                          'Nothing on these walls matches that search.',
+                          style: _detailStyle,
+                        ),
+                      ),
+                  ],
                 ],
               ),
             ),
@@ -124,22 +146,43 @@ class _IndexRoomState extends State<IndexRoom> {
       ),
     );
   }
+
+  String _tierName(MarqueTier tier) => switch (tier) {
+    MarqueTier.supercar => 'SUPERCARS',
+    MarqueTier.hypercar => 'HYPERCARS',
+    MarqueTier.boutique => 'BOUTIQUE',
+  };
 }
 
-class _WingRow extends StatelessWidget {
-  const _WingRow({required this.wing});
+class _TierLabel extends StatelessWidget {
+  const _TierLabel({required this.label});
 
-  final Wing wing;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Gap.gutter, Gap.xl, Gap.gutter, Gap.s),
+      child: Text(label, style: _tierStyle),
+    );
+  }
+}
+
+class _MarqueRow extends StatelessWidget {
+  const _MarqueRow({required this.marque});
+
+  final Marque marque;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: wing.name,
+      label: marque.name,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: () => openRoom(context, WingScreen(wing: wing)),
+          key: Key('index-marque-${marque.slug}'),
+          onTap: () => openRoom(context, MarqueScreen(marque: marque)),
           child: Container(
             height: 60,
             padding: const EdgeInsets.symmetric(horizontal: Gap.gutter),
@@ -149,18 +192,18 @@ class _WingRow extends StatelessWidget {
             child: Row(
               children: [
                 Image.asset(
-                  wing.logo,
+                  marque.logo,
                   width: 24,
                   height: 24,
                   fit: BoxFit.contain,
                   excludeFromSemantics: true,
-                  color: wing.preserveLogoColor ? null : RavenoColors.ivory,
-                  colorBlendMode: wing.preserveLogoColor
+                  color: marque.preserveLogoColor ? null : RavenoColors.ivory,
+                  colorBlendMode: marque.preserveLogoColor
                       ? null
                       : BlendMode.srcIn,
                 ),
                 const SizedBox(width: Gap.l),
-                Expanded(child: Text(wing.name, style: _titleStyle)),
+                Expanded(child: Text(marque.name, style: _titleStyle)),
                 const RIcon(
                   RIconType.forward,
                   size: 14,
@@ -176,9 +219,13 @@ class _WingRow extends StatelessWidget {
 }
 
 class _WorkRow extends StatelessWidget {
-  const _WorkRow({required this.wing, required this.work, required this.index});
+  const _WorkRow({
+    required this.marque,
+    required this.work,
+    required this.index,
+  });
 
-  final Wing wing;
+  final Marque marque;
   final Work work;
   final int index;
 
@@ -190,9 +237,9 @@ class _WorkRow extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          key: Key('index-result-${wing.name}-$index'),
+          key: Key('index-result-${marque.name}-$index'),
           onTap: () =>
-              openRoom(context, ViewingRoom(wing: wing, initial: index)),
+              openRoom(context, ViewingRoom(marque: marque, initial: index)),
           child: Container(
             padding: const EdgeInsets.symmetric(
               horizontal: Gap.gutter,
@@ -219,7 +266,7 @@ class _WorkRow extends StatelessWidget {
                     children: [
                       Text(work.model, style: _titleStyle),
                       const SizedBox(height: 2),
-                      Text(wing.name, style: _detailStyle),
+                      Text(marque.name, style: _detailStyle),
                     ],
                   ),
                 ),
