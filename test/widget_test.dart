@@ -338,6 +338,38 @@ void main() {
     expect(find.text('Locked'), findsNothing);
   });
 
+  testWidgets('crests keep their own palette instead of turning ivory', (
+    tester,
+  ) async {
+    const names = [
+      'Aston Martin',
+      'Gordon Murray Automotive',
+      'Apollo Automobil',
+      'Czinger',
+      'De Tomaso',
+      'Hennessey',
+      'Zenvo',
+    ];
+    for (final name in names) {
+      final marque = marques.firstWhere((marque) => marque.name == name);
+      expect(marque.preserveLogoColor, isTrue, reason: name);
+
+      await tester.pumpWidget(MaterialApp(home: MarqueScreen(marque: marque)));
+      await tester.pump();
+
+      final logo = tester.widget<Image>(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Image &&
+              widget.image is AssetImage &&
+              (widget.image as AssetImage).assetName == marque.logo,
+        ),
+      );
+      expect(logo.color, isNull, reason: name);
+      expect(logo.colorBlendMode, isNull, reason: name);
+    }
+  });
+
   testWidgets('splash wordmark stays inside a narrow viewport', (tester) async {
     const width = 240.0;
     await tester.binding.setSurfaceSize(const Size(width, 480));
