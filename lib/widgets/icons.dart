@@ -9,6 +9,8 @@ enum RIconType {
   concierge,
   profile,
   search,
+  rows,
+  grid,
   sliders,
   back,
   forward,
@@ -108,6 +110,24 @@ class _RIconPainter extends CustomPainter {
           )
           ..moveTo(15.5, 15.5)
           ..lineTo(21, 21);
+      case RIconType.rows:
+        path
+          ..addRRect(RRect.fromLTRBR(3, 4, 21, 10, const Radius.circular(1)))
+          ..addRRect(RRect.fromLTRBR(3, 14, 21, 20, const Radius.circular(1)));
+      case RIconType.grid:
+        path
+          ..addRRect(
+            RRect.fromLTRBR(3, 3, 10.5, 10.5, const Radius.circular(1)),
+          )
+          ..addRRect(
+            RRect.fromLTRBR(13.5, 3, 21, 10.5, const Radius.circular(1)),
+          )
+          ..addRRect(
+            RRect.fromLTRBR(3, 13.5, 10.5, 21, const Radius.circular(1)),
+          )
+          ..addRRect(
+            RRect.fromLTRBR(13.5, 13.5, 21, 21, const Radius.circular(1)),
+          );
       case RIconType.sliders:
         path
           ..moveTo(3, 7)

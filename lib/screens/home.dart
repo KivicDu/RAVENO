@@ -8,6 +8,7 @@ import '../data/vehicle.dart';
 import '../theme/raveno_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/fluid_field.dart';
+import '../widgets/news_desk.dart';
 import 'forms.dart';
 import 'vehicle_detail.dart';
 
@@ -84,13 +85,9 @@ abstract final class HomeFrameMetrics {
   /// the collection fields. Three near-blacks produced a visible seam.
   static const ground = RavenoColors.ground;
 
-  /// No empty runway between the film and the marque register: the collection
-  /// starts on the exact pixel where the film ends.
-  static const double chapterGap = 0.0;
-
-  /// A short, unlit breath before the gallery. The last Fluid Field dissolves
-  /// into this ground, then the first photograph rises out of the same colour.
-  static const double galleryThreshold = Gap.xl;
+  /// A short, unlit breath before the news desk. The last Fluid Field dissolves
+  /// into this ground, then the desk begins out of the same colour.
+  static const double deskThreshold = Gap.xl;
 }
 
 class _Marque {
@@ -374,22 +371,12 @@ class _HomeScreenState extends State<HomeScreen>
           ),
           SliverToBoxAdapter(
             child: SizedBox(
-              key: const Key('gallery-threshold'),
-              height: HomeFrameMetrics.galleryThreshold,
+              key: const Key('desk-threshold'),
+              height: HomeFrameMetrics.deskThreshold,
               child: const ColoredBox(color: HomeFrameMetrics.ground),
             ),
           ),
-          SliverLayoutBuilder(
-            builder: (context, sliver) {
-              return SliverToBoxAdapter(
-                child: _Gallery(
-                  scroll: _scrollValue,
-                  viewportHeight: sliver.viewportMainAxisExtent,
-                ),
-              );
-            },
-          ),
-          const SliverToBoxAdapter(child: SizedBox(height: Gap.xxxl)),
+          const SliverToBoxAdapter(child: NewsDesk()),
         ],
       ),
     );
@@ -627,8 +614,8 @@ class _CollectionFrame extends StatelessWidget {
               ),
             ),
             // The register closes the same way: the field dissolves into the
-            // shared ground before the gallery threshold, so leaving the
-            // marques never feels like cutting to a different surface.
+            // shared ground before the desk threshold, so leaving the marques
+            // never feels like cutting to a different surface.
             Positioned(
               bottom: 0,
               left: 0,
@@ -714,297 +701,6 @@ class _MarqueCard extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// How one photograph is hung on the wall. The label never moves; only the
-/// mounting does, so the room reads as an exhibition rather than four copies
-/// of the same full-screen card.
-enum _Presentation { matted, full, band, offset }
-
-/// One still from the supplied Ferrari archive. No invented specification —
-/// only the model, the year and the exact image the owner collected.
-class _GalleryPiece {
-  const _GalleryPiece({
-    required this.model,
-    required this.year,
-    required this.image,
-    required this.presentation,
-  });
-
-  final String model;
-  final String year;
-  final String image;
-  final _Presentation presentation;
-}
-
-const _ferrariGallery = <_GalleryPiece>[
-  _GalleryPiece(
-    model: '12Cilindri',
-    year: '2024',
-    image: 'assets/cars/Ferrari/Ferrari 12cilindri/imgs/ferrari-12cilindri-interior-cockpit-desk.png',
-    presentation: _Presentation.matted,
-  ),
-  _GalleryPiece(
-    model: '296 GTS',
-    year: '2022',
-    image: 'assets/cars/Ferrari/Ferrari 296 GTS/imgs/ferrari-296-gts-intro-mob.jpeg',
-    presentation: _Presentation.full,
-  ),
-  _GalleryPiece(
-    model: 'Daytona SP3',
-    year: '2022',
-    image: 'assets/cars/Ferrari/Ferrari Daytona SP3/imgs/ferrari-daytona-sp3-design-focus-1.jpeg',
-    presentation: _Presentation.band,
-  ),
-  _GalleryPiece(
-    model: 'SF90 Stradale',
-    year: '2019',
-    image: 'assets/cars/Ferrari/Ferrari SF90 Stradale/imgs/5ceb99a880b248729778dd84-m-01-intro.jpeg',
-    presentation: _Presentation.offset,
-  ),
-];
-
-/// A gallery, not a market: full-bleed photographs with only the model and its
-/// year left on the wall. No marque, no price, no condition, no call to action —
-/// the object is expected to justify itself.
-///
-/// The label follows museum wall-card conventions: one neutral sans-serif, a
-/// quiet title, the year beneath it, flush left in a fixed invisible column,
-/// always at the lower right of the work. Cormorant is too curvy at this scale,
-/// so Inter carries the label instead.
-class _Gallery extends StatelessWidget {
-  const _Gallery({required this.scroll, required this.viewportHeight});
-
-  final ValueNotifier<double> scroll;
-  final double viewportHeight;
-
-  @override
-  Widget build(BuildContext context) {
-    // No heading. A gallery does not announce itself; the objects do.
-    final walls = <Widget>[];
-    for (final piece in _ferrariGallery) {
-      if (walls.isNotEmpty) {
-        walls.add(
-          SizedBox(key: Key('exhibit-gap-${walls.length}'), height: Gap.m),
-        );
-      }
-      walls.add(
-        _Exhibit(
-          scroll: scroll,
-          viewportHeight: viewportHeight,
-          image: piece.image,
-          title: piece.model,
-          detail: piece.year,
-          presentation: piece.presentation,
-          onOpen: () => openScreen(context, _PrototypeViewer(piece: piece)),
-        ),
-      );
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: walls,
-    );
-  }
-}
-
-/// A quiet place to step closer to one photograph. Tapping anywhere returns
-/// to the wall; no specifications are invented for this prototype.
-class _PrototypeViewer extends StatelessWidget {
-  const _PrototypeViewer({required this.piece});
-
-  final _GalleryPiece piece;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: HomeFrameMetrics.ground,
-      body: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => Navigator.of(context).pop(),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Image.asset(
-              piece.image,
-              fit: BoxFit.contain,
-              semanticLabel: piece.model,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Exhibit extends StatefulWidget {
-  const _Exhibit({
-    required this.scroll,
-    required this.viewportHeight,
-    required this.image,
-    required this.title,
-    required this.detail,
-    required this.presentation,
-    required this.onOpen,
-  });
-
-  final ValueNotifier<double> scroll;
-  final double viewportHeight;
-  final String image;
-  final String title;
-  final String detail;
-  final _Presentation presentation;
-  final VoidCallback onOpen;
-
-  @override
-  State<_Exhibit> createState() => _ExhibitState();
-}
-
-class _ExhibitState extends State<_Exhibit> {
-  final _key = GlobalKey();
-
-  double _progress() {
-    final object = _key.currentContext?.findRenderObject();
-    if (object is! RenderBox) return 0;
-    final top = object.localToGlobal(Offset.zero).dy;
-    final view = widget.viewportHeight;
-    return ((view - top) / (view * 0.72)).clamp(0.0, 1.0).toDouble();
-  }
-
-  /// Four hangings, one label coordinate. The ground is the mat: nothing is
-  /// framed with a line or a card, the photograph simply sits differently.
-  Widget _imageLayer() {
-    final key = Key('exhibit-image-${widget.title}');
-    final image = Image.asset(
-      widget.image,
-      fit: BoxFit.cover,
-      alignment: widget.presentation == _Presentation.offset
-          ? Alignment.centerLeft
-          : Alignment.center,
-      semanticLabel: widget.title,
-    );
-
-    switch (widget.presentation) {
-      case _Presentation.full:
-        return Positioned.fill(key: key, child: image);
-      case _Presentation.matted:
-        return Positioned(
-          key: key,
-          left: Gap.gutter,
-          right: Gap.gutter,
-          top: 56,
-          bottom: 70,
-          child: image,
-        );
-      case _Presentation.band:
-        return Positioned(
-          key: key,
-          left: 0,
-          right: 0,
-          top: 100,
-          bottom: 130,
-          child: image,
-        );
-      case _Presentation.offset:
-        return Positioned(
-          key: key,
-          left: 0,
-          right: 70,
-          top: Gap.xl,
-          bottom: 56,
-          child: image,
-        );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder<double>(
-      valueListenable: widget.scroll,
-      builder: (context, _, _) {
-        // A dissolve, not a slide: the photograph arrives out of the shared
-        // ground and keeps still once it is on the wall.
-        final value = Curves.easeInOutSine.transform(_progress());
-
-        return SizedBox(
-          key: _key,
-          height: 520,
-          child: Opacity(
-            opacity: value,
-            child: GestureDetector(
-              onTap: widget.onOpen,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  _imageLayer(),
-                  // The side falloff protects the label without a card.
-                  const DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.centerRight,
-                        end: Alignment.centerLeft,
-                        colors: [
-                          Color(0xE6050607),
-                          Color(0x1A050607),
-                          Color(0x00050607),
-                        ],
-                        stops: [0.0, 0.5, 1.0],
-                      ),
-                    ),
-                  ),
-                  // This edge is ground at alpha 1, so the photograph always
-                  // begins on the exact colour left by the marque register.
-                  const DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Color(0xFF050607), Color(0x00050607)],
-                        stops: [0.0, 0.42],
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    right: Gap.gutter,
-                    bottom: Gap.xxl,
-                    child: SizedBox(
-                      key: Key('exhibit-label-${widget.title}'),
-                      width: 180,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            widget.title,
-                            style: const TextStyle(
-                              fontFamily: 'Inter',
-                              fontWeight: FontWeight.w500,
-                              fontSize: 15,
-                              height: 20 / 15,
-                              color: Color(0xF2F1EDE4),
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            widget.detail,
-                            style: const TextStyle(
-                              fontFamily: 'Inter',
-                              fontWeight: FontWeight.w400,
-                              fontSize: 12,
-                              height: 16 / 12,
-                              color: Color(0xA6F1EDE4),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
     );
   }
 }

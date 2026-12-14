@@ -38,16 +38,22 @@ class Filters {
   }
 }
 
-/// Vehicle state is in-memory; only the auth token and onboarding flag are
-/// persisted. Nothing is sent to a server yet.
+/// Vehicle state is in-memory; only the auth token, the onboarding flag and the
+/// mirrored private-access flag are persisted. Nothing is sent to a server yet.
 class AppState extends ChangeNotifier {
-  AppState([AuthService? auth]) : auth = auth ?? AuthService.inMemory();
+  AppState([AuthService? auth]) : auth = auth ?? AuthService.inMemory() {
+    privateAccess = this.auth.hasPrivateAccess;
+  }
 
   /// Shared authentication boundary (mock now, backend later).
   final AuthService auth;
 
   /// Selected bottom navigation tab.
   int tab = 0;
+
+  /// Invitation-only Boutique access. The server decides this in production;
+  /// the prototype mirrors the flag so both states can be reviewed.
+  bool privateAccess = false;
 
   final Set<String> _saved = {};
 
@@ -69,6 +75,13 @@ class AppState extends ChangeNotifier {
   void selectTab(int index) {
     tab = index;
     notifyListeners();
+  }
+
+  Future<void> setPrivateAccess(bool value) async {
+    if (privateAccess == value) return;
+    privateAccess = value;
+    notifyListeners();
+    await auth.setPrivateAccess(value);
   }
 
   void applyFilters(Filters value) {

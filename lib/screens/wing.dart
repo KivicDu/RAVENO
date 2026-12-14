@@ -37,6 +37,16 @@ const _crestNameStyle = TextStyle(
   color: RavenoColors.ivory,
 );
 
+/// Small spaced label used on the detail page and on the salon wall.
+const _kickerStyle = TextStyle(
+  fontFamily: 'Inter',
+  fontSize: 10,
+  height: 14 / 10,
+  fontWeight: FontWeight.w500,
+  letterSpacing: 2.2,
+  color: _quiet,
+);
+
 /// A room arrives the way it would in a museum: the same ground simply clears
 /// and the wall is there. No slide, no card, no shadow.
 Route<void> groundRoute(Widget page, {int milliseconds = 320}) {
@@ -98,6 +108,7 @@ class MarqueScreen extends StatelessWidget {
                 RoomGrammar.grid => _GridRoom(marque: marque),
                 RoomGrammar.wedge => _WedgeRoom(marque: marque),
                 RoomGrammar.archive => _ArchiveRoom(marque: marque),
+                RoomGrammar.salon => _SalonRoom(marque: marque),
                 RoomGrammar.crest => _CrestRoom(marque: marque),
               },
             ),
@@ -283,7 +294,7 @@ class _GridWork extends StatelessWidget {
               AspectRatio(
                 aspectRatio: 16 / 9,
                 child: Image.asset(
-                  work.image,
+                  work.cover,
                   fit: BoxFit.cover,
                   semanticLabel: work.label,
                 ),
@@ -380,7 +391,7 @@ class _WedgeWork extends StatelessWidget {
                 width: bladeWidth,
                 height: bladeHeight,
                 child: Image.asset(
-                  work.image,
+                  work.cover,
                   fit: BoxFit.cover,
                   semanticLabel: work.label,
                 ),
@@ -475,7 +486,7 @@ class _ArchiveWork extends StatelessWidget {
               child: AspectRatio(
                 aspectRatio: 4 / 3,
                 child: Image.asset(
-                  work.image,
+                  work.cover,
                   fit: BoxFit.cover,
                   semanticLabel: work.label,
                 ),
@@ -500,6 +511,125 @@ class _ArchiveRule extends StatelessWidget {
     return SizedBox(
       height: 48,
       child: Center(child: Container(width: 40, height: 1, color: _hairline)),
+    );
+  }
+}
+
+/// The shared salon: a quiet constellation for a marque with photography but
+/// no bespoke grammar yet. One landscape plate at a time, a hairline label row,
+/// a great deal of air. It never becomes a catalogue.
+class _SalonRoom extends StatelessWidget {
+  const _SalonRoom({required this.marque});
+
+  final Marque marque;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      key: Key('room-${marque.slug}'),
+      padding: const EdgeInsets.only(bottom: Gap.xl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 80),
+          Center(child: _Emblem(marque: marque, size: 44)),
+          const SizedBox(height: 20),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 48),
+            child: Text(
+              marque.line,
+              textAlign: TextAlign.center,
+              style: _copyStyle,
+            ),
+          ),
+          const SizedBox(height: 44),
+          for (var i = 0; i < marque.works.length; i++) ...[
+            if (i != 0) const _SalonRule(),
+            _SalonWork(marque: marque, work: marque.works[i], index: i),
+          ],
+          _Enquire(
+            marque: marque,
+            alignment: Alignment.centerLeft,
+            left: Gap.gutter,
+            bottom: Gap.l,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SalonWork extends StatelessWidget {
+  const _SalonWork({
+    required this.marque,
+    required this.work,
+    required this.index,
+  });
+
+  final Marque marque;
+  final Work work;
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: work.label,
+      child: GestureDetector(
+        key: Key('work-${marque.name}-$index'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () =>
+            openRoom(context, ViewingRoom(marque: marque, initial: index)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Gap.gutter),
+              child: ClipRRect(
+                borderRadius: const BorderRadius.all(Radius.circular(10)),
+                child: AspectRatio(
+                  aspectRatio: 16 / 10,
+                  child: Image.asset(
+                    work.cover,
+                    fit: BoxFit.cover,
+                    semanticLabel: work.label,
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Gap.gutter, 14, Gap.gutter, 0),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Expanded(child: Text(work.model, style: _titleStyle)),
+                  const SizedBox(width: Gap.m),
+                  Text(work.year, style: _detailStyle),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SalonRule extends StatelessWidget {
+  const _SalonRule();
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox(
+      height: 44,
+      child: Center(
+        child: SizedBox(
+          width: 40,
+          height: 1,
+          child: ColoredBox(color: _hairline),
+        ),
+      ),
     );
   }
 }
@@ -590,9 +720,10 @@ class _Fade extends StatelessWidget {
   }
 }
 
-/// A viewing room: one print, uncropped, on the same ground. No specification
-/// is invented — the label is the object and its year. Swipe sideways for the
-/// next work in the marque; drag down or use the mark to leave.
+/// The detail page: a private room for one automobile, offered for sale. A
+/// full-bleed cover, the label, a second study and one quiet enquiry. No price,
+/// no specification, no counter. Every sentence is either the marque's own or
+/// the house's invitation.
 class ViewingRoom extends StatefulWidget {
   const ViewingRoom({super.key, required this.marque, this.initial = 0});
 
@@ -604,68 +735,366 @@ class ViewingRoom extends StatefulWidget {
 }
 
 class _ViewingRoomState extends State<ViewingRoom> {
-  late final PageController _pages = PageController(
-    initialPage: widget.initial,
-  );
+  late int _index = widget.initial.clamp(0, widget.marque.works.length - 1);
+  final ScrollController _scroll = ScrollController();
+
+  Work get _work => widget.marque.works[_index];
 
   @override
   void dispose() {
-    _pages.dispose();
+    _scroll.dispose();
     super.dispose();
+  }
+
+  void _show(int index) {
+    if (index == _index) return;
+    setState(() => _index = index);
+    if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
   @override
   Widget build(BuildContext context) {
+    final others = <({Work work, int index})>[
+      for (var i = 0; i < widget.marque.works.length; i++)
+        if (i != _index) (work: widget.marque.works[i], index: i),
+    ];
+
     return Scaffold(
       backgroundColor: RavenoColors.ground,
-      body: SafeArea(
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: GestureDetector(
-                onVerticalDragEnd: (details) {
-                  if ((details.primaryVelocity ?? 0).abs() > 260) {
-                    Navigator.of(context).maybePop();
-                  }
-                },
-                child: PageView.builder(
-                  key: const Key('viewing-room'),
-                  controller: _pages,
-                  itemCount: widget.marque.works.length,
-                  itemBuilder: (context, index) {
-                    final work = widget.marque.works[index];
-                    return Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 56, 16, 88),
-                          child: Image.asset(
-                            work.image,
-                            fit: BoxFit.contain,
-                            semanticLabel: work.label,
-                          ),
-                        ),
-                        Positioned(
-                          right: Gap.gutter,
-                          bottom: Gap.xxl,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(work.model, style: _titleStyle),
-                              const SizedBox(height: 2),
-                              Text(work.year, style: _detailStyle),
-                            ],
-                          ),
-                        ),
-                      ],
-                    );
-                  },
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: SingleChildScrollView(
+              key: const Key('viewing-room'),
+              controller: _scroll,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 320),
+                switchInCurve: Curves.easeOut,
+                child: Column(
+                  key: ValueKey(_work.slug),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _DetailCover(marque: widget.marque, work: _work),
+                    _DetailBody(marque: widget.marque, work: _work),
+                    if (others.isNotEmpty)
+                      _RoomList(
+                        marque: widget.marque,
+                        works: others,
+                        onSelected: _show,
+                      ),
+                    const SizedBox(height: Gap.xxxl),
+                  ],
                 ),
               ),
             ),
-            const Positioned(top: 2, left: 2, child: QuietBack()),
-          ],
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(Gap.s),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: const Color(0x66050607),
+                    border: Border.all(color: _hairline),
+                  ),
+                  child: const QuietBack(),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DetailCover extends StatelessWidget {
+  const _DetailCover({required this.marque, required this.work});
+
+  final Marque marque;
+  final Work work;
+
+  @override
+  Widget build(BuildContext context) {
+    final screen = MediaQuery.sizeOf(context);
+    final height = (screen.height * 0.68).clamp(400.0, 640.0);
+
+    return SizedBox(
+      height: height,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset(work.cover, fit: BoxFit.cover, semanticLabel: work.label),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.center,
+                colors: [Color(0x99050607), Color(0x00050607)],
+              ),
+            ),
+          ),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.bottomCenter,
+                end: Alignment.topCenter,
+                colors: [
+                  Color(0xFF050607),
+                  Color(0xD9050607),
+                  Color(0x1A050607),
+                  Color(0x00050607),
+                ],
+                stops: [0, 0.34, 0.72, 1],
+              ),
+            ),
+          ),
+          Positioned(
+            left: Gap.gutter,
+            right: Gap.gutter,
+            bottom: Gap.xl,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Text(
+                      'OFFERED FOR SALE',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 10,
+                        height: 14 / 10,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: 2.2,
+                        color: RavenoColors.gold,
+                      ),
+                    ),
+                    const Spacer(),
+                    Flexible(
+                      child: Text(
+                        marque.name.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style: _kickerStyle,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  work.model,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontFamily: 'Cormorant',
+                    fontSize: 42,
+                    height: 44 / 42,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: 0.2,
+                    color: RavenoColors.ivory,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Text(work.year, style: _detailStyle),
+                    const SizedBox(width: 10),
+                    const SizedBox(
+                      width: 3,
+                      height: 3,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Color(0x66F1EDE4),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        marque.country,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _detailStyle,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DetailBody extends StatelessWidget {
+  const _DetailBody({required this.marque, required this.work});
+
+  final Marque marque;
+  final Work work;
+
+  @override
+  Widget build(BuildContext context) {
+    final note = work.note;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Gap.gutter, 36, Gap.gutter, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 44,
+                height: 1,
+                child: ColoredBox(color: Color(marque.accent)),
+              ),
+              const SizedBox(height: 26),
+              const Text('ACQUISITION', style: _kickerStyle),
+              const SizedBox(height: 10),
+              const Text(
+                'Enquiries are handled privately, one client at a time.',
+                style: _copyStyle,
+              ),
+              if (note != null) ...[
+                const SizedBox(height: 30),
+                Text(
+                  note,
+                  style: const TextStyle(
+                    fontFamily: 'Cormorant',
+                    fontSize: 23,
+                    height: 31 / 23,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xE6F1EDE4),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
+        const SizedBox(height: 34),
+        Image.asset(
+          work.plate,
+          fit: BoxFit.cover,
+          semanticLabel: '${work.label}, another view',
+        ),
+        const SizedBox(height: 34),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Gap.gutter),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PrimaryButton(
+                'Enquire privately',
+                onPressed: () => openScreen(
+                  context,
+                  EnquiryFormScreen(
+                    kind: FormKind.enquiry,
+                    subject: '${marque.name} ${work.model}',
+                  ),
+                ),
+              ),
+              const SizedBox(height: Gap.s),
+              TextButton(
+                onPressed: () => openScreen(
+                  context,
+                  EnquiryFormScreen(
+                    kind: FormKind.viewing,
+                    subject: '${marque.name} ${work.model}',
+                  ),
+                ),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size.fromHeight(44),
+                  foregroundColor: _quiet,
+                  textStyle: _copyStyle.copyWith(color: _quiet),
+                ),
+                child: const Text('Request a private viewing'),
+              ),
+              const SizedBox(height: Gap.xs),
+              const Text(
+                'Prototype only · no request will be sent',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 10,
+                  height: 14 / 10,
+                  fontWeight: FontWeight.w400,
+                  color: Color(0x66F1EDE4),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The rest of the room, not a catalogue. A hairline row per automobile, so
+/// the visitor can move through the marque without leaving the ground.
+class _RoomList extends StatelessWidget {
+  const _RoomList({
+    required this.marque,
+    required this.works,
+    required this.onSelected,
+  });
+
+  final Marque marque;
+  final List<({Work work, int index})> works;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Gap.gutter, 44, Gap.gutter, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text('ALSO IN THIS ROOM', style: _kickerStyle),
+          const SizedBox(height: Gap.m),
+          for (final entry in works)
+            Semantics(
+              button: true,
+              label: '${entry.work.label} in ${marque.name}',
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  key: Key('detail-${marque.slug}-${entry.work.slug}'),
+                  onTap: () => onSelected(entry.index),
+                  highlightColor: const Color(0x0AFFFFFF),
+                  splashFactory: NoSplash.splashFactory,
+                  child: Container(
+                    height: 56,
+                    decoration: const BoxDecoration(
+                      border: Border(top: BorderSide(color: _hairline)),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(entry.work.model, style: _titleStyle),
+                        ),
+                        const SizedBox(width: Gap.m),
+                        Text(entry.work.year, style: _detailStyle),
+                        const SizedBox(width: Gap.s),
+                        const RIcon(
+                          RIconType.forward,
+                          size: 13,
+                          color: Color(0x66F1EDE4),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

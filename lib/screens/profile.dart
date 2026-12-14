@@ -15,6 +15,8 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: Gap.xl),
       children: [
@@ -85,6 +87,21 @@ class ProfileScreen extends StatelessWidget {
             onTap: () => signOutAndGoToLogin(context),
           ),
         ),
+        if (kDebugMode || const bool.fromEnvironment('RAVENO_PREVIEW')) ...[
+          const SizedBox(height: Gap.xxl),
+          Gutter(child: Text('PROTOTYPE', style: RavenoText.eyebrow)),
+          Gutter(
+            child: ChevronRow(
+              title: state.privateAccess
+                  ? 'Private access · active'
+                  : 'Private access · closed',
+              subtitle: 'Preview the invitation-only private landing',
+              onTap: () async {
+                await state.setPrivateAccess(!state.privateAccess);
+              },
+            ),
+          ),
+        ],
         if (kDebugMode) ...[
           Gutter(
             child: ChevronRow(
