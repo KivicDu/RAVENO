@@ -67,14 +67,18 @@ release.
 
 ### Wing
 
-One marque room. The collection hangs seventeen of them in three tiers:
+One marque room. The collection hangs seventeen of them in three API tiers:
 `supercar` (6), `hypercar` (5), `boutique` (6). `grammar` tells the client which
-hanging to use; the client falls back to `grid` for an unknown value.
+hanging to use; the client falls back to `grid` for an unknown value. The client
+presents the open tiers as one alphabetical collection and keeps the Boutique
+tier under its own `PRIVATE` heading; `tier` remains available for filtering and
+access.
 
 ```json
 {
   "slug": "ferrari",
   "name": "Ferrari",
+  "country": "Italy",
   "tier": "supercar",
   "logoUrl": "https://cdn.example.com/marques/ferrari.png",
   "logoHasColour": true,
@@ -87,12 +91,15 @@ hanging to use; the client falls back to `grid` for an unknown value.
 
 A marque whose archive holds only a crest returns `doorImageUrl: null`,
 `grammar: "crest"` and `workCount: 0`. The client shows a waiting room; it never
-borrows another marque's photograph to fill the gap.
+borrows another marque's photograph to fill the gap. `country` is the marque's
+home country, kept on the record for future filters and detail pages; the
+current collection UI does not print it.
 
 ```json
 {
   "slug": "mclaren",
   "name": "McLaren",
+  "country": "United Kingdom",
   "tier": "supercar",
   "logoUrl": "https://cdn.example.com/marques/mclaren.png",
   "logoHasColour": false,
@@ -105,8 +112,11 @@ borrows another marque's photograph to fill the gap.
 
 `logoHasColour: false` means the mark is monochrome and the client tints it
 ivory. Do not pre-tint it server-side. `tier: "boutique"` is invitation-only;
-the API enforces access. The current UI renders all Boutique doors open and
-does not simulate a VIP toggle.
+the API enforces access and remains the authority. The current UI mirrors a
+local `privateAccess` prototype flag so the invited state can be reviewed; when
+it is off, the private landing is absent from Collection and Index. It is not a
+production grant. When the contract gains the collector's access claim, the client reads
+that claim and removes the preview toggle.
 
 ### Work
 
@@ -177,12 +187,14 @@ record:
 | Room | `const marques` | `GET /wings/{slug}` + `GET /wings/{slug}/works` |
 | Viewing room | the room payload | `GET /works/{id}` only if the list is stale |
 | Index | local search | `GET /works?q=&wing=` (local fallback allowed) |
+| Home desk | local `lib/data/news.dart` stories | A reviewed editorial feed (endpoint not yet defined) |
 | Saved | in-memory `Vehicle` ids | `GET /saved`, `PUT /saved/{workId}`, `DELETE /saved/{workId}` |
 | Enquiry / concierge / room CTA | local validation only | `POST /enquiries` |
 
-Home, onboarding, society and the editorial copy have no backend dependency in
-this release. Reservation, configurator and 3D are prototypes and stay local
-until their product rules are agreed.
+Home film and register, onboarding, society and the editorial copy have no
+backend dependency in this release. The Home desk uses local stories until a
+reviewed feed exists. Reservation, configurator and 3D are prototypes and stay
+local until their product rules are agreed.
 
 ## Migration order
 
@@ -211,8 +223,8 @@ Do this in order; each step keeps the app runnable.
   window.
 - Any change to `Wing.grammar` needs a design review; it changes how a room
   hangs. `crest` is a real hanging for a room with no works yet.
-- Boutique access is a server decision. The client may label the door, but must
-  not own the unlock.
+- Private-landing access is a server decision. The client may label the door,
+  but must not own the unlock.
 - Media lives behind a CDN with long-lived cache headers. Public collection
   images may be public; anything collector-specific uses a signed URL.
 - No secrets in the repository. Backend credentials stay in the backend

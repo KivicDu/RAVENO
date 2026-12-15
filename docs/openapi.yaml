@@ -423,6 +423,7 @@ components:
       required:
         - slug
         - name
+        - country
         - tier
         - logoUrl
         - logoHasColour
@@ -436,6 +437,9 @@ components:
           pattern: '^[a-z0-9-]+$'
         name:
           type: string
+        country:
+          type: string
+          description: The marque's home country, kept for future filters and detail pages. Not printed in the current collection UI.
         tier:
           type: string
           enum: [supercar, hypercar, boutique]

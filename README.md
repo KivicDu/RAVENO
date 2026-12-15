@@ -3,8 +3,8 @@
 > A private world of exceptional automobiles.
 
 RAVENO is a Flutter client for a private collector's showroom. It is not a
-marketplace: the app is built like a gallery. A film at the entrance, three
-marque rooms, one work at a time, and very few words.
+marketplace: the app is built like a gallery. A film at the entrance, a register
+of marques, one work at a time, and very few words.
 
 **Status: frontend prototype.** Authentication, inventory, saved works and
 enquiries are still local mocks. The backend contract is drafted in
@@ -20,7 +20,7 @@ enquiries are still local mocks. The backend contract is drafted in
 | Framework | Flutter 3.50 · Dart 3.13 |
 | UI | `material_ui`, custom tokens in `lib/theme/` |
 | Media | `video_player` for the Home film |
-| Storage | `shared_preferences` for the auth token and onboarding flag |
+| Storage | `shared_preferences` for the auth token, onboarding flag and mirrored private-access flag |
 | State | `AppState` + `AppScope` (`InheritedNotifier`), no state package |
 
 ## Run it
@@ -44,9 +44,9 @@ flutter build apk --debug
 | Surface | File | State |
 |---|---|---|
 | Splash, onboarding, login | `lib/screens/splash.dart`, `onboarding.dart`, `login.dart` | Login is mocked |
-| Home film + gallery | `lib/screens/home.dart` | Working; local media |
-| Collection vestibule | `lib/screens/collection.dart` | Working; local data |
-| Three marque rooms + viewing room | `lib/screens/wing.dart` | Working; local data |
+| Home film + register + desk | `lib/screens/home.dart` | Working; local media and editorial copy |
+| Collection vestibule | `lib/screens/collection.dart` | Working; open doors, grid view, invited Boutique |
+| Marque rooms + viewing room | `lib/screens/wing.dart` | Working; local data; three rooms hold works |
 | Index (search) | `lib/screens/index_room.dart` | Working; local data |
 | Saved shortlist | `lib/screens/saved.dart` | In-memory |
 | Concierge, profile, society | `lib/screens/concierge.dart`, `profile.dart`, `society.dart` | Static |
@@ -61,13 +61,14 @@ Full breakdown: [`docs/STATUS.md`](docs/STATUS.md).
 lib/
   app_entry.dart        startup decision: splash → onboarding / login / shell
   auth/                 AuthService boundary (mock today, API later)
-  data/                 exhibition.dart (rooms), vehicle.dart (legacy stock)
+  data/                 exhibition.dart (rooms), news.dart (desk), vehicle.dart (legacy stock)
   screens/              one file per surface
   state/                AppState, tab, saved, configuration
   theme/                colour, spacing, type tokens
   widgets/              shared controls, icons, film field
 assets/
   cars/                 selected archive plates referenced by the rooms
+  collections/          full-bleed doors and the Raveno Desk plates
   images/  videos/      Home and editorial media
   fonts/  logos/        bundled typography and marques
 docs/                   architecture, design, contract, status
@@ -91,7 +92,7 @@ The full workflow is in [`CONTRIBUTING.md`](CONTRIBUTING.md).
 2. **The wall carries the object, not the pitch.** A work label is model and
    year. No invented price, mileage or specification.
 3. **One ground.** `#050607` runs from film to gallery to navigation. No cards,
-   no shadows, no marketplace chrome.
+   no marketplace chrome. The Boutique frame carries the only deliberate shadow.
 4. **No secrets in git.** Use `--dart-define` for configuration.
 5. **Assets must be referenced.** Add the file to `pubspec.yaml` and to code in
    the same change; do not commit the whole media archive.
@@ -103,6 +104,7 @@ The full workflow is in [`CONTRIBUTING.md`](CONTRIBUTING.md).
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — branches, commits, reviews, data safety
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — how the client is put together
 - [`docs/DESIGN.md`](docs/DESIGN.md) — the visual grammar and content rules
+- [`docs/MARQUES.md`](docs/MARQUES.md) — the brand-by-brand room and detail brief
 - [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md) — what the backend must provide
 - [`docs/openapi.yaml`](docs/openapi.yaml) — the same contract as OpenAPI 3.1
 - [`docs/STATUS.md`](docs/STATUS.md) — what is real, what is mocked, what is next

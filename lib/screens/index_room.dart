@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/exhibition.dart';
+import '../state/app_state.dart';
 import '../theme/raveno_theme.dart';
 import '../widgets/icons.dart';
 import 'wing.dart';
@@ -36,8 +37,9 @@ const _tierStyle = TextStyle(
   color: RavenoColors.gold,
 );
 
-/// The only room in the collection with a job to do. It searches all seventeen
-/// marques and returns doors or works — no chips, no stock language.
+/// The only room in the collection with a job to do. It searches the marques
+/// the visitor may see and returns doors or works — no chips, no stock
+/// language. Boutique stays out of the index until access is granted.
 class IndexRoom extends StatefulWidget {
   const IndexRoom({super.key});
 
@@ -51,11 +53,15 @@ class _IndexRoomState extends State<IndexRoom> {
   @override
   Widget build(BuildContext context) {
     final query = _query.trim().toLowerCase();
+    final privateAccess = AppScope.of(context).privateAccess;
+    final visible = privateAccess
+        ? marques
+        : marques.where((marque) => marque.tier != MarqueTier.boutique);
     final marqueMatches = <Marque>[];
     final workMatches = <({Marque marque, int index, Work work})>[];
 
     if (query.isNotEmpty) {
-      for (final marque in marques) {
+      for (final marque in visible) {
         if (marque.name.toLowerCase().contains(query) ||
             marque.tierLabel.toLowerCase().contains(query)) {
           marqueMatches.add(marque);
@@ -83,6 +89,7 @@ class _IndexRoomState extends State<IndexRoom> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: Gap.gutter),
               child: TextField(
+                key: const Key('index-search'),
                 autofocus: true,
                 style: _fieldStyle,
                 textInputAction: TextInputAction.search,
@@ -107,15 +114,18 @@ class _IndexRoomState extends State<IndexRoom> {
             const SizedBox(height: Gap.xl),
             Expanded(
               child: ListView(
+                key: const Key('index-list'),
                 padding: const EdgeInsets.only(bottom: Gap.xxl),
                 children: [
-                  if (query.isEmpty)
-                    for (final tier in tiers) ...[
-                      _TierLabel(label: _tierName(tier)),
-                      for (final marque in marquesIn(tier))
+                  if (query.isEmpty) ...[
+                    for (final marque in alphabeticalMarques())
+                      _MarqueRow(marque: marque),
+                    if (privateAccess) ...[
+                      const _TierLabel(label: 'PRIVATE'),
+                      for (final marque in alphabeticalMarques(boutique: true))
                         _MarqueRow(marque: marque),
-                    ]
-                  else ...[
+                    ],
+                  ] else ...[
                     for (final marque in marqueMatches)
                       _MarqueRow(marque: marque),
                     if (workMatches.isNotEmpty)
@@ -146,12 +156,6 @@ class _IndexRoomState extends State<IndexRoom> {
       ),
     );
   }
-
-  String _tierName(MarqueTier tier) => switch (tier) {
-    MarqueTier.supercar => 'SUPERCARS',
-    MarqueTier.hypercar => 'HYPERCARS',
-    MarqueTier.boutique => 'BOUTIQUE',
-  };
 }
 
 class _TierLabel extends StatelessWidget {
@@ -178,6 +182,7 @@ class _MarqueRow extends StatelessWidget {
     return Semantics(
       button: true,
       label: marque.name,
+      excludeSemantics: true,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -254,7 +259,7 @@ class _WorkRow extends StatelessWidget {
                   width: 44,
                   height: 44,
                   child: Image.asset(
-                    work.image,
+                    work.cover,
                     fit: BoxFit.cover,
                     excludeFromSemantics: true,
                   ),
