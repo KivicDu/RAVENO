@@ -1,0 +1,25 @@
+{
+  "name": "raveno-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Backend cho app Flutter RAVENO, theo docs/openapi.yaml 0.1.0-draft",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "db:setup": "node scripts/db-setup.js",
+    "create-user": "node scripts/create-user.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "dotenv": "^17.2.0",
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.16.0"
+  }
+}
