@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/exhibition.dart';
 import '../state/app_state.dart';
 import '../theme/raveno_theme.dart';
+import '../widgets/common.dart';
 import '../widgets/icons.dart';
 import '../widgets/ornament.dart';
 import 'index_room.dart';
@@ -62,11 +63,10 @@ class _CollectionScreenState extends State<CollectionScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final open = alphabeticalMarques();
-    final privateAccess = AppScope.of(context).privateAccess;
-    final boutique = privateAccess
-        ? alphabeticalMarques(boutique: true)
-        : const <Marque>[];
+    final state = AppScope.of(context);
+    final open = state.openMarques;
+    final boutique = state.privateMarques;
+    final status = state.collectionStatus;
 
     return ColoredBox(
       color: RavenoColors.ground,
@@ -79,7 +79,12 @@ class _CollectionScreenState extends State<CollectionScreen> {
             onSearch: _openIndex,
             onToggle: _toggleView,
           ),
-          if (_view == _CollectionView.door)
+          if (status != CollectionStatus.ready && open.isEmpty)
+            _CollectionNotice(
+              failed: status == CollectionStatus.failed,
+              onRetry: state.ensureSession,
+            )
+          else if (_view == _CollectionView.door)
             _MarqueStack(marques: open)
           else
             _GridSection(marques: open),
@@ -88,6 +93,47 @@ class _CollectionScreenState extends State<CollectionScreen> {
               padding: const EdgeInsets.fromLTRB(Gap.l, Gap.xxl, Gap.l, 0),
               child: _BoutiqueSection(marques: boutique, view: _view),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Shown only while the server's collection is on its way, or when it could
+/// not be fetched. One quiet sentence, and a way to try again.
+class _CollectionNotice extends StatelessWidget {
+  const _CollectionNotice({required this.failed, required this.onRetry});
+
+  final bool failed;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      key: const Key('collection-notice'),
+      padding: const EdgeInsets.fromLTRB(Gap.l, Gap.xl, Gap.l, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            failed
+                ? 'The collection could not be reached.'
+                : 'Opening the collection…',
+            style: _fieldStyle,
+          ),
+          if (failed) ...[
+            const SizedBox(height: Gap.s),
+            TextButton(
+              onPressed: onRetry,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(44, 44),
+                padding: EdgeInsets.zero,
+                foregroundColor: RavenoColors.gold,
+                textStyle: _fieldStyle.copyWith(color: RavenoColors.gold),
+              ),
+              child: const Text('Try again'),
+            ),
+          ],
         ],
       ),
     );
@@ -437,7 +483,7 @@ class _DoorImage extends StatelessWidget {
 
     return ImageFiltered(
       imageFilter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-      child: Image.asset(
+      child: archiveImage(
         image,
         fit: BoxFit.cover,
         excludeFromSemantics: true,
@@ -502,7 +548,7 @@ class _DoorMark extends StatelessWidget {
       children: [
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 170, maxHeight: 56),
-          child: Image.asset(
+          child: archiveImage(
             marque.logo,
             height: 56,
             fit: BoxFit.contain,
@@ -527,7 +573,7 @@ class _GridMark extends StatelessWidget {
   Widget build(BuildContext context) {
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 102, maxHeight: 46),
-      child: Image.asset(
+      child: archiveImage(
         marque.logo,
         height: 46,
         fit: BoxFit.contain,

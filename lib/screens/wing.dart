@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/exhibition.dart';
+import '../state/app_state.dart';
 import '../theme/raveno_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/icons.dart';
@@ -128,7 +129,7 @@ class _Emblem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Image.asset(
+    return archiveImage(
       marque.logo,
       width: size,
       fit: BoxFit.contain,
@@ -293,7 +294,7 @@ class _GridWork extends StatelessWidget {
             children: [
               AspectRatio(
                 aspectRatio: 16 / 9,
-                child: Image.asset(
+                child: archiveImage(
                   work.cover,
                   fit: BoxFit.cover,
                   semanticLabel: work.label,
@@ -390,7 +391,7 @@ class _WedgeWork extends StatelessWidget {
               SizedBox(
                 width: bladeWidth,
                 height: bladeHeight,
-                child: Image.asset(
+                child: archiveImage(
                   work.cover,
                   fit: BoxFit.cover,
                   semanticLabel: work.label,
@@ -485,7 +486,7 @@ class _ArchiveWork extends StatelessWidget {
               width: width,
               child: AspectRatio(
                 aspectRatio: 4 / 3,
-                child: Image.asset(
+                child: archiveImage(
                   work.cover,
                   fit: BoxFit.cover,
                   semanticLabel: work.label,
@@ -589,7 +590,7 @@ class _SalonWork extends StatelessWidget {
                 borderRadius: const BorderRadius.all(Radius.circular(10)),
                 child: AspectRatio(
                   aspectRatio: 16 / 10,
-                  child: Image.asset(
+                  child: archiveImage(
                     work.cover,
                     fit: BoxFit.cover,
                     semanticLabel: work.label,
@@ -827,7 +828,11 @@ class _DetailCover extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset(work.cover, fit: BoxFit.cover, semanticLabel: work.label),
+          archiveImage(
+            work.cover,
+            fit: BoxFit.cover,
+            semanticLabel: work.label,
+          ),
           const DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -980,7 +985,7 @@ class _DetailBody extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 34),
-        Image.asset(
+        archiveImage(
           work.plate,
           fit: BoxFit.cover,
           semanticLabel: '${work.label}, another view',
@@ -998,16 +1003,19 @@ class _DetailBody extends StatelessWidget {
                   EnquiryFormScreen(
                     kind: FormKind.enquiry,
                     subject: '${marque.name} ${work.model}',
+                    workId: work.id,
                   ),
                 ),
               ),
               const SizedBox(height: Gap.s),
+              _SaveWork(work: work),
               TextButton(
                 onPressed: () => openScreen(
                   context,
                   EnquiryFormScreen(
                     kind: FormKind.viewing,
                     subject: '${marque.name} ${work.model}',
+                    workId: work.id,
                   ),
                 ),
                 style: TextButton.styleFrom(
@@ -1017,22 +1025,69 @@ class _DetailBody extends StatelessWidget {
                 ),
                 child: const Text('Request a private viewing'),
               ),
-              const SizedBox(height: Gap.xs),
-              const Text(
-                'Prototype only · no request will be sent',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 10,
-                  height: 14 / 10,
-                  fontWeight: FontWeight.w400,
-                  color: Color(0x66F1EDE4),
+              if (!(AppScope.maybeOf(context)?.auth.usesServer ?? false)) ...[
+                const SizedBox(height: Gap.xs),
+                const Text(
+                  'Prototype only · no request will be sent',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 10,
+                    height: 14 / 10,
+                    fontWeight: FontWeight.w400,
+                    color: Color(0x66F1EDE4),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+/// One quiet line to keep the automobile on the private shortlist. It reads
+/// like the viewing link beneath it; once saved it turns gold. Shown only
+/// inside the app, where there is a shortlist to keep it on.
+class _SaveWork extends StatelessWidget {
+  const _SaveWork({required this.work});
+
+  final Work work;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.maybeOf(context);
+    if (state == null) return const SizedBox.shrink();
+    final saved = state.isWorkSaved(work);
+    final color = saved ? RavenoColors.gold : _quiet;
+
+    return Semantics(
+      button: true,
+      toggled: saved,
+      label: saved ? 'Saved to your shortlist' : 'Save to your shortlist',
+      excludeSemantics: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextButton(
+            key: Key('save-${work.slug}'),
+            onPressed: () => state.toggleWorkSaved(work),
+            style: TextButton.styleFrom(
+              minimumSize: const Size.fromHeight(44),
+              foregroundColor: color,
+              textStyle: _copyStyle.copyWith(color: color),
+            ),
+            child: Text(saved ? 'Saved' : 'Save'),
+          ),
+          if (state.savedFailed)
+            const Text(
+              'The shortlist could not be updated. Try again.',
+              textAlign: TextAlign.center,
+              style: _detailStyle,
+            ),
+        ],
+      ),
     );
   }
 }

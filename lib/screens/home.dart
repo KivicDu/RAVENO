@@ -4,13 +4,13 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
-import '../data/vehicle.dart';
+import '../state/app_state.dart';
 import '../theme/raveno_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/fluid_field.dart';
 import '../widgets/news_desk.dart';
 import 'forms.dart';
-import 'vehicle_detail.dart';
+import 'wing.dart';
 
 const _ivory = Color(0xFFF1EDE4);
 const _bronze = Color(0xFFC8B28B);
@@ -97,7 +97,6 @@ class _Marque {
     required this.base,
     required this.accent,
     this.preserveLogoColor = false,
-    this.vehicle,
   });
 
   final String name;
@@ -108,11 +107,11 @@ class _Marque {
   /// Coloured crests keep their supplied palette. Black wordmarks and dark
   /// monochrome marks are tinted ivory so they survive the dark field.
   final bool preserveLogoColor;
-  final Vehicle? vehicle;
 }
 
-/// Only marques with an officially supplied logo are indexed. Marques without
-/// prototype inventory lead to sourcing, never to another marque's car.
+/// Only marques with an officially supplied logo are indexed. Each mark opens
+/// its own room; a marque outside this account's collection leads to
+/// sourcing, never to another marque's car.
 const _marques = <_Marque>[
   _Marque(
     name: 'Porsche',
@@ -120,14 +119,12 @@ const _marques = <_Marque>[
     base: _porscheBase,
     accent: _porscheAccent,
     preserveLogoColor: true,
-    vehicle: porsche,
   ),
   _Marque(
     name: 'Ferrari',
     logo: '$_logos/SuperCar/Ferrari/ferrari-logo-2002-wordmark.png',
     base: _ferrariBase,
     accent: _ferrariAccent,
-    vehicle: ferrari,
   ),
   _Marque(
     name: 'Lamborghini',
@@ -317,10 +314,13 @@ class _HomeScreenState extends State<HomeScreen>
     super.dispose();
   }
 
+  /// A mark on the register opens that marque's room in the collection, the
+  /// same room its door opens. A marque this account cannot see, or one not
+  /// in the collection, leads to sourcing instead — never to another room.
   void _openMarque(_Marque marque) {
-    final vehicle = marque.vehicle;
-    if (vehicle != null) {
-      openScreen(context, VehicleDetailScreen(vehicle));
+    final room = AppScope.maybeRead(context)?.marqueNamed(marque.name);
+    if (room != null) {
+      openRoom(context, MarqueScreen(marque: room));
       return;
     }
     openScreen(

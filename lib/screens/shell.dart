@@ -8,6 +8,7 @@ import '../widgets/icons.dart';
 import 'collection.dart';
 import 'concierge.dart';
 import 'home.dart';
+import 'login.dart';
 import 'profile.dart';
 import 'saved.dart';
 
@@ -26,12 +27,36 @@ void goToTab(BuildContext context, int tab) {
   Navigator.of(context).popUntil((route) => route.isFirst);
 }
 
-class Shell extends StatelessWidget {
+class Shell extends StatefulWidget {
   const Shell({super.key});
+
+  @override
+  State<Shell> createState() => _ShellState();
+}
+
+class _ShellState extends State<Shell> {
+  bool _leaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // With a server, load the collector, the collection and Saved once the
+    // shell is on screen. Without one this returns at once.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) AppScope.read(context).ensureSession();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
+    if (state.auth.sessionExpired && !_leaving) {
+      // The server refused the refresh token: back to sign in, once.
+      _leaving = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) signOutAndGoToLogin(context);
+      });
+    }
     return Scaffold(
       body: SafeArea(
         bottom: false,

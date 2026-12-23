@@ -39,6 +39,16 @@ flutter build apk --debug
 > After adding an asset to `pubspec.yaml`, stop and start the app again.
 > A hot reload does not rebuild the asset bundle.
 
+With the backend in `backend/` running (see `backend/README.md`), point the app
+at it. Without `API_BASE_URL` the app runs on its bundled data.
+
+```bash
+# iOS Simulator or Chrome on the same Mac
+flutter run --dart-define=API_BASE_URL=http://localhost:3000/v1
+# Android Emulator
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000/v1
+```
+
 ## What is in the app
 
 | Surface | File | State |

@@ -21,6 +21,48 @@ void resetToScreen(BuildContext context, Widget screen) {
   );
 }
 
+/// A photograph or crest from the archive: a bundled asset path, or an
+/// absolute URL the API returned. A URL that fails leaves the space empty
+/// rather than showing a broken-image glyph.
+Image archiveImage(
+  String source, {
+  double? width,
+  double? height,
+  BoxFit? fit,
+  String? semanticLabel,
+  bool excludeFromSemantics = false,
+  Color? color,
+  BlendMode? colorBlendMode,
+  int? cacheWidth,
+}) {
+  if (source.startsWith('http://') || source.startsWith('https://')) {
+    return Image.network(
+      source,
+      width: width,
+      height: height,
+      fit: fit,
+      semanticLabel: semanticLabel,
+      excludeFromSemantics: excludeFromSemantics,
+      color: color,
+      colorBlendMode: colorBlendMode,
+      cacheWidth: cacheWidth,
+      errorBuilder: (context, error, stackTrace) =>
+          SizedBox(width: width, height: height),
+    );
+  }
+  return Image.asset(
+    source,
+    width: width,
+    height: height,
+    fit: fit,
+    semanticLabel: semanticLabel,
+    excludeFromSemantics: excludeFromSemantics,
+    color: color,
+    colorBlendMode: colorBlendMode,
+    cacheWidth: cacheWidth,
+  );
+}
+
 const _radius = BorderRadius.all(Radius.circular(2));
 
 /// Gold primary action, 52 points high.

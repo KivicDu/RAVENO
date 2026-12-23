@@ -87,7 +87,10 @@ class ProfileScreen extends StatelessWidget {
             onTap: () => signOutAndGoToLogin(context),
           ),
         ),
-        if (kDebugMode || const bool.fromEnvironment('RAVENO_PREVIEW')) ...[
+        // With a server the invitation comes from the collector record, so
+        // there is nothing for the visitor to switch.
+        if (!state.auth.usesServer &&
+            (kDebugMode || const bool.fromEnvironment('RAVENO_PREVIEW'))) ...[
           const SizedBox(height: Gap.xxl),
           Gutter(child: Text('PROTOTYPE', style: RavenoText.eyebrow)),
           Gutter(

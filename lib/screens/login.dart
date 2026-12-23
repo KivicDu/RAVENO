@@ -93,6 +93,9 @@ class _LoginScreenState extends State<LoginScreen> {
     } on ArgumentError {
       if (!mounted) return;
       setState(() => _error = 'Those details were not recognised.');
+    } on SignInFailure catch (failure) {
+      if (!mounted) return;
+      setState(() => _error = failure.message);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -172,6 +175,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             TextFormField(
                               controller: _email,
                               keyboardType: TextInputType.emailAddress,
+                              textInputAction: TextInputAction.next,
                               onChanged: (_) => setState(() => _error = null),
                               decoration: _fieldDecoration('Email'),
                             ),
@@ -179,6 +183,11 @@ class _LoginScreenState extends State<LoginScreen> {
                             TextFormField(
                               controller: _password,
                               obscureText: _obscure,
+                              textInputAction: TextInputAction.go,
+                              // Enter on the keyboard signs in, like the link.
+                              onFieldSubmitted: (_) {
+                                if (!_loading) _submit();
+                              },
                               onChanged: (_) => setState(() => _error = null),
                               decoration: _fieldDecoration('Password').copyWith(
                                 suffixIcon: Semantics(
@@ -305,10 +314,12 @@ class _Monogram extends StatelessWidget {
   }
 }
 
-/// Signs out and clears the stack back to the membership gate.
+/// Signs out, forgets the last account's state and clears the stack back to
+/// the membership gate.
 Future<void> signOutAndGoToLogin(BuildContext context) async {
-  final auth = AppScope.read(context).auth;
-  await auth.signOut();
+  final state = AppScope.read(context);
+  final auth = state.auth;
+  await state.signOut();
   if (!context.mounted) return;
   resetToScreen(
     context,

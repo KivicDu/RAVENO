@@ -20,10 +20,15 @@ enquiriesRouter.post('/enquiries', requireAuth, async (req, res) => {
 
   const kind = input.kind;
   if (!KINDS.includes(kind)) throw invalid('kind', `kind must be one of: ${KINDS.join(', ')}.`);
-  const subject = str(input, 'subject', { required: true, max: 160 });
+  // Form xem xe và form tìm xe không có ô lời nhắn bắt buộc: ô "Preferred
+  // timing" gửi vào preferredTiming, ô "Your preferences" gửi vào message.
+  // Chỉ form Enquire mới bắt buộc lời nhắn, và chỉ form đó được để trống
+  // "Enquiry about"; hai form kia bắt buộc tên xe.
+  const enquiry = kind === 'private_enquiry';
+  const subject = str(input, 'subject', { required: !enquiry, min: enquiry ? 0 : 1, max: 160 }) ?? '';
   const name = str(input, 'name', { required: true, min: 1, max: 120 });
   const email = str(input, 'email', { required: true, email: true });
-  const message = str(input, 'message', { required: true, min: 1, max: 4000 });
+  const message = str(input, 'message', { required: enquiry, min: enquiry ? 1 : 0, max: 4000 }) ?? '';
   const preferredTiming = str(input, 'preferredTiming', { max: 160 }) || null;
   const workId = str(input, 'workId', { min: 1 }) ?? null;
 
