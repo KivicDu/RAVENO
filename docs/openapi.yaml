@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RAVENO API
-  version: 0.1.0-draft
+  version: 0.2.0-draft
   summary: Draft contract between the RAVENO Flutter client and the backend.
   description: |
     This document describes what the current Flutter client needs. It is a
@@ -80,6 +80,38 @@ paths:
           description: Session revoked
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Exchange a refresh token for a new session
+      description: |
+        The client calls this once when a request answers 401, then retries
+        that request. The old refresh token is retired; a second use answers
+        401 and the client returns to sign in.
+      operationId: refreshSession
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [refreshToken]
+              properties:
+                refreshToken:
+                  type: string
+      responses:
+        '200':
+          description: New session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
   /collector:
     get:
       tags: [Collector]
@@ -405,7 +437,7 @@ components:
           $ref: '#/components/schemas/Collector'
     Collector:
       type: object
-      required: [id, displayName, email, createdAt]
+      required: [id, displayName, email, privateAccess, createdAt]
       properties:
         id:
           type: string
@@ -414,6 +446,12 @@ components:
         email:
           type: string
           format: email
+        privateAccess:
+          type: boolean
+          description: |
+            Invitation to the private landing, decided by the server. The client
+            mirrors it to show or hide the landing; the API still refuses
+            Boutique rooms and works to an account without it.
         createdAt:
           type: string
           format: date-time
@@ -430,6 +468,7 @@ components:
         - doorImageUrl
         - line
         - grammar
+        - accent
         - workCount
       properties:
         slug:
@@ -454,15 +493,20 @@ components:
           type: string
           format: uri
           nullable: true
-          description: Null when the archive holds only a crest. Never borrow another marque's photograph.
+          description: The marque's own door photograph, or null when it has none. A crest room may still have one. Never borrow another marque's photograph.
         line:
           type: string
           description: One curatorial sentence shown at the room entrance.
           maxLength: 180
         grammar:
           type: string
-          enum: [grid, wedge, archive, crest]
-          description: Hanging grammar. `crest` is a waiting room with no works. The client falls back to `grid` for unknown values.
+          enum: [grid, wedge, archive, salon, crest]
+          description: Hanging grammar. `salon` is the shared hanging for a marque without a grammar of its own; `crest` is a waiting room with no works. The client falls back to `salon` for unknown values.
+        accent:
+          type: string
+          nullable: true
+          pattern: '^#[0-9A-F]{6}$'
+          description: The marque's single hairline colour on the detail page. Null uses the house hairline.
         workCount:
           type: integer
           minimum: 0
@@ -470,17 +514,26 @@ components:
       type: object
       required:
         - id
+        - slug
         - wingSlug
         - model
         - year
         - imageUrl
         - imageWidth
         - imageHeight
+        - plateUrl
+        - plateWidth
+        - plateHeight
+        - note
         - alt
         - position
       properties:
         id:
           type: string
+        slug:
+          type: string
+          pattern: '^[a-z0-9-]+$'
+          description: Stable name of the work, used for widget keys. Not an identifier for requests; use `id`.
         wingSlug:
           type: string
         model:
@@ -498,6 +551,23 @@ components:
         imageHeight:
           type: integer
           minimum: 1
+        plateUrl:
+          type: string
+          format: uri
+          nullable: true
+          description: The second study shown below the cover on the detail page.
+        plateWidth:
+          type: integer
+          minimum: 1
+          nullable: true
+        plateHeight:
+          type: integer
+          minimum: 1
+          nullable: true
+        note:
+          type: string
+          nullable: true
+          description: Supplied copy from the marque's archive. Null when no real sentence exists; never filler.
         alt:
           type: string
           description: Accessible description, not visible copy.
@@ -516,7 +586,18 @@ components:
     EnquiryRequest:
       type: object
       additionalProperties: false
-      required: [kind, subject, name, email, message]
+      required: [kind, name, email]
+      description: |
+        Each form sends only what its fields hold:
+
+        - `private_viewing`: `subject` (the automobile, required), `workId`
+          when opened from a work, `preferredTiming`. No `message`.
+        - `private_enquiry`: `subject` (optional), `workId` when opened from a
+          work, `message` (required).
+        - `bespoke_sourcing`: `subject` (marque / model, required) and
+          `message` carrying the preferences, which may be empty.
+
+        The server answers 422 with `details.field` when a rule is broken.
       properties:
         kind:
           type: string
@@ -524,6 +605,7 @@ components:
         subject:
           type: string
           maxLength: 160
+          description: Required and non-empty for `private_viewing` and `bespoke_sourcing`.
         workId:
           type: string
         name:
@@ -535,8 +617,8 @@ components:
           format: email
         message:
           type: string
-          minLength: 1
           maxLength: 4000
+          description: Required and non-empty for `private_enquiry`; optional otherwise.
         preferredTiming:
           type: string
           maxLength: 160

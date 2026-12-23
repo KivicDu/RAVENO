@@ -133,7 +133,10 @@ describe('Collector', () => {
   test('GET and PATCH /collector', async () => {
     const { accessToken: token } = await signIn();
     const r = await call('GET', '/v1/collector', { token });
-    assert.deepEqual(Object.keys(r.json).sort(), ['createdAt', 'displayName', 'email', 'id']);
+    assert.deepEqual(Object.keys(r.json).sort(), ['createdAt', 'displayName', 'email', 'id', 'privateAccess']);
+    assert.equal(r.json.privateAccess, false);
+    const vip = await signIn('vip@example.com');
+    assert.equal(vip.collector.privateAccess, true, 'the server owns private access');
 
     const p = await call('PATCH', '/v1/collector', { token, body: { displayName: 'Alex M.' } });
     assert.equal(p.status, 200);
@@ -165,7 +168,8 @@ describe('Collection', () => {
 
     for (const w of items) {
       assert.deepEqual(Object.keys(w).sort(),
-        ['country', 'doorImageUrl', 'grammar', 'line', 'logoHasColour', 'logoUrl', 'name', 'slug', 'tier', 'workCount']);
+        ['accent', 'country', 'doorImageUrl', 'grammar', 'line', 'logoHasColour', 'logoUrl', 'name', 'slug', 'tier', 'workCount']);
+      assert.ok(w.accent === null || /^#[0-9A-F]{6}$/.test(w.accent), `${w.slug} accent`);
       assert.match(w.logoUrl, /^https?:\/\//);
       assert.ok(w.line.length <= 180);
       assert.ok(w.country.length > 0);
@@ -173,6 +177,7 @@ describe('Collection', () => {
     const ferrari = items.find((w) => w.slug === 'ferrari');
     assert.equal(ferrari.grammar, 'grid');
     assert.equal(ferrari.country, 'Italy');
+    assert.equal(ferrari.accent, '#3A1114');
     assert.equal(ferrari.workCount, 4);
     assert.equal(items.find((w) => w.slug === 'mclaren').logoHasColour, false);
     assert.equal(items.find((w) => w.slug === 'bugatti').grammar, 'salon');
@@ -217,12 +222,16 @@ describe('Collection', () => {
     assert.deepEqual(r.json.items.map((w) => w.model), ['12Cilindri', '296 GTB', 'F8 Tributo', 'SF90 Stradale']);
     for (const w of r.json.items) {
       assert.deepEqual(Object.keys(w).sort(),
-        ['alt', 'id', 'imageHeight', 'imageUrl', 'imageWidth', 'model', 'position', 'wingSlug', 'year']);
+        ['alt', 'id', 'imageHeight', 'imageUrl', 'imageWidth', 'model', 'note', 'plateHeight', 'plateUrl',
+          'plateWidth', 'position', 'slug', 'wingSlug', 'year']);
       assert.equal(typeof w.year, 'number');
       assert.ok(w.imageWidth > 0 && w.imageHeight > 0);
-      assert.match(w.id, /^wrk_/);
+      assert.ok(w.plateWidth > 0 && w.plateHeight > 0);
+      assert.match(w.plateUrl, /-2\.jpg$/);
+      assert.equal(w.id, `wrk_${w.slug}`, 'ids stay stable across reseeds');
     }
-    // Không có giá, km, màu, thông số hay note (contract 0.1.0 chưa có).
+    assert.equal(r.json.items[0].slug, 'ferrari-12cilindri');
+    // Không có giá, km, màu xe hay thông số.
     const vip = (await signIn('vip@example.com')).accessToken;
     const crest = await call('GET', '/v1/wings/czinger/works', { token: vip });
     assert.deepEqual(crest.json.items, []);
@@ -391,6 +400,39 @@ describe('Enquiries', () => {
     }
     // subject có thể rỗng (form "Enquiry about" không bắt buộc trong UI)
     assert.equal((await call('POST', '/v1/enquiries', { token, body: { ...valid, subject: '' } })).status, 201);
+  });
+
+  test('each form sends exactly what its fields hold', async () => {
+    // Form "Request a private viewing": Automobile, name, email, Preferred timing.
+    const viewing = await call('POST', '/v1/enquiries', {
+      token,
+      body: { kind: 'private_viewing', subject: 'Ferrari 12Cilindri', workId: 'wrk_ferrari-12cilindri',
+        name: 'Alex Morgan', email: 'alex@example.com', preferredTiming: 'Weekday afternoons' },
+    });
+    assert.equal(viewing.status, 201, JSON.stringify(viewing.json));
+
+    // Form "A particular vision": Marque / model, Your preferences (→ message), name, email.
+    const sourcing = await call('POST', '/v1/enquiries', {
+      token,
+      body: { kind: 'bespoke_sourcing', subject: 'Porsche 911', name: 'Alex Morgan', email: 'alex@example.com' },
+    });
+    assert.equal(sourcing.status, 201, 'preferences are optional');
+
+    // Viewing and sourcing still need the automobile; only the enquiry form may leave it empty.
+    for (const kind of ['private_viewing', 'bespoke_sourcing']) {
+      const r = await call('POST', '/v1/enquiries', {
+        token,
+        body: { kind, subject: '', name: 'Alex Morgan', email: 'alex@example.com' },
+      });
+      assert.equal(r.status, 422, kind);
+      assert.equal(r.json.error.details.field, 'subject');
+    }
+    const noMessage = await call('POST', '/v1/enquiries', {
+      token,
+      body: { kind: 'private_enquiry', name: 'Alex Morgan', email: 'alex@example.com' },
+    });
+    assert.equal(noMessage.status, 422);
+    assert.equal(noMessage.json.error.details.field, 'message');
   });
 
   test('Idempotency-Key returns the same receipt; reuse with another body → 409', async () => {

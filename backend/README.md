@@ -100,7 +100,7 @@ Thử: mở http://localhost:3000/v1/health → phải thấy `{"status":"ok"}`.
 ### Bước 7 — Chạy test tự động
 
 ```bash
-npm test         # 28 test, gọi thật vào database
+npm test         # 29 test, gọi thật vào database
 ```
 
 ---
@@ -150,7 +150,7 @@ Mọi endpoint (trừ `/health` và đăng nhập) cần header
 | GET | `/v1/health` | — | Kiểm tra server sống |
 | POST | `/v1/auth/session` | Login | `{email, password}` → Session |
 | DELETE | `/v1/auth/session` | Sign out (Profile) | Thu hồi token ngay |
-| POST | `/v1/auth/refresh` | — | **Bổ sung**, xem mục 6 |
+| POST | `/v1/auth/refresh` | — | Đổi refresh token lấy phiên mới khi gặp 401 |
 | GET | `/v1/collector` | Profile | |
 | PATCH | `/v1/collector` | Profile | Đổi `displayName` |
 | GET | `/v1/wings` | Collection | Bộ sưu tập mở A–Z (11), rồi Private A–Z (6, chỉ tài khoản được mời) |
@@ -197,7 +197,7 @@ collectors ──< sessions
 | `collectors` | Tài khoản, mật khẩu băm, cờ `boutique_access` |
 | `sessions` | Mỗi lần đăng nhập; đăng xuất đặt `revoked_at` |
 | `wings` | 17 phòng hãng: quốc gia, tier, logo, ảnh cửa, câu giới thiệu, kiểu treo (`grid/wedge/archive/salon/crest`) |
-| `works` | 39 xe: model, năm, ảnh bìa + kích thước thật, alt, vị trí; ảnh thứ hai và note lưu sẵn |
+| `works` | 39 xe: mã cố định `wrk_<slug>`, model, năm, ảnh bìa và ảnh thứ hai kèm kích thước thật, câu giới thiệu (`note`), alt, vị trí |
 | `saved_works` | Danh sách đã lưu của từng người |
 | `enquiries` | Yêu cầu gửi từ form |
 
@@ -218,17 +218,18 @@ cd backend && npm run db:setup
 
 ## 6. Những điểm cần biết
 
-- **`POST /auth/refresh` là bổ sung.** Contract nói app phải "refresh khi gặp 401"
-  nhưng chưa định nghĩa endpoint. Gửi `{ "refreshToken": "..." }`, nhận về Session
-  mới; refresh token cũ bị huỷ.
+- **Contract 0.2.0** (`docs/openapi.yaml`) là bản backend này làm theo.
+- **`POST /auth/refresh`:** gửi `{ "refreshToken": "..." }`, nhận về Session mới;
+  refresh token cũ bị huỷ. App gọi một lần khi gặp 401 rồi gửi lại yêu cầu.
 - **Boutique / Private:** tài khoản chưa được mời không nhận 6 phòng Boutique
   trong `/wings`, không tìm thấy xe Boutique trong `/works`, và nhận 403 nếu gọi
-  thẳng vào phòng. Quyền nằm ở cột `collectors.boutique_access`.
-- **Kiểu treo `salon`:** có trong `exhibition.dart` nhưng chưa có trong enum của
-  `docs/openapi.yaml`. Backend trả `salon` (client tự lùi về `grid` nếu không hiểu);
-  cần thêm vào contract.
-- **Ảnh thứ hai và `note` của xe** được lưu trong database nhưng chưa trả về, vì
-  contract 0.1.0 chưa có field cho chúng.
+  thẳng vào phòng. Quyền nằm ở cột `collectors.boutique_access` và được trả về
+  cho app qua `collector.privateAccess`.
+- **Mã xe cố định:** `id` của xe là `wrk_<slug>`, nên chạy lại `db:setup` không làm
+  mất liên kết. App vẫn coi mã là chuỗi mờ, không tự tách ra.
+- **Lời nhắn trong form:** chỉ form *Enquire privately* bắt buộc `message`. Form xem
+  xe gửi `preferredTiming`, form tìm xe gửi phần "Your preferences" vào `message`
+  (có thể rỗng). Form xem xe và form tìm xe bắt buộc `subject` (tên xe).
 - **Giới hạn tốc độ:** sai mật khẩu quá 10 lần / 15 phút → 429 kèm `Retry-After`.
   Gửi quá 20 enquiry mới / giờ → 429. Bộ đếm lưu trong RAM, khởi động lại server là xoá.
 - **Thời hạn token:** access token 15 phút, refresh token 30 ngày (đổi trong `.env`).

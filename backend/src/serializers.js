@@ -15,6 +15,8 @@ export const collectorJson = (row) => ({
   id: row.id,
   displayName: row.display_name,
   email: row.email,
+  // Quyền vào phòng Private do server quyết định; app chỉ phản chiếu.
+  privateAccess: row.boutique_access === true,
   createdAt: iso(row.created_at),
 });
 
@@ -28,17 +30,23 @@ export const wingJson = (row) => ({
   doorImageUrl: mediaUrl(row.door_image_path),
   line: row.line,
   grammar: row.grammar,
+  accent: row.accent ?? null,
   workCount: Number(row.work_count ?? 0),
 });
 
 export const workJson = (row) => ({
   id: row.id,
+  slug: row.slug,
   wingSlug: row.wing_slug,
   model: row.model,
   year: row.year,
   imageUrl: mediaUrl(row.image_path),
   imageWidth: row.image_width,
   imageHeight: row.image_height,
+  plateUrl: mediaUrl(row.plate_path),
+  plateWidth: row.plate_width ?? null,
+  plateHeight: row.plate_height ?? null,
+  note: row.note ?? null,
   alt: row.alt,
   position: row.position,
 });

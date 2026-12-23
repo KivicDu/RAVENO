@@ -18,15 +18,19 @@ try {
 
     for (const [order, w] of wings.entries()) {
       await db.query(
-        `INSERT INTO wings (slug, name, country, tier, logo_path, logo_has_colour, door_image_path, line, grammar, display_order)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-        [w.slug, w.name, w.country, w.tier, w.logo, w.logoHasColour, w.door, w.line, w.grammar, order + 1],
+        `INSERT INTO wings (slug, name, country, tier, logo_path, logo_has_colour, door_image_path, line, grammar, accent, display_order)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+        [w.slug, w.name, w.country, w.tier, w.logo, w.logoHasColour, w.door, w.line, w.grammar, w.accent, order + 1],
       );
       for (const [position, k] of w.works.entries()) {
         await db.query(
-          `INSERT INTO works (id, wing_slug, slug, model, year, image_path, image_width, image_height, alt, position, plate_path, note)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
-          [newId('wrk'), w.slug, k.slug, k.model, k.year, k.image, k.w, k.h, k.alt, position + 1, k.plate, k.note],
+          `INSERT INTO works (id, wing_slug, slug, model, year, image_path, image_width, image_height, alt, position,
+                              plate_path, plate_width, plate_height, note)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+          // Mã cố định theo slug: nạp lại dữ liệu không làm hỏng danh sách đã lưu
+          // hay đường dẫn app đang giữ. Client vẫn coi mã là chuỗi mờ.
+          [`wrk_${k.slug}`, w.slug, k.slug, k.model, k.year, k.image, k.w, k.h, k.alt, position + 1,
+            k.plate, k.plateW, k.plateH, k.note],
         );
       }
     }
