@@ -33,7 +33,21 @@ class Work {
     required this.year,
     required this.slug,
     this.note,
+    this.id,
+    this.coverUrl,
+    this.plateUrl,
   });
+
+  /// The server's identifier, when the work came from the API. Opaque: never
+  /// parsed. Bundled works have none and are keyed by [slug].
+  final String? id;
+
+  /// Absolute URLs the API returned; null for the bundled plates.
+  final String? coverUrl;
+  final String? plateUrl;
+
+  /// What Saved and enquiries refer to: the server id, else the slug.
+  String get key => id ?? slug;
 
   /// The name on the label, exactly as the marque writes it.
   final String model;
@@ -49,11 +63,14 @@ class Work {
   String get label => '$model, $year';
 
   /// The cinematic plate: full-bleed on the detail cover and on the wall.
-  String get cover => 'assets/collections/cars/$slug-1.jpg';
+  String get cover => coverUrl ?? 'assets/collections/cars/$slug-1.jpg';
 
   /// The second study, shown below the cover on the detail page.
-  String get plate => 'assets/collections/cars/$slug-2.jpg';
+  String get plate => plateUrl ?? 'assets/collections/cars/$slug-2.jpg';
 }
+
+/// The house hairline, used where a marque has no colour of its own.
+const houseAccent = 0x1FF1EDE4;
 
 class Marque {
   const Marque({
@@ -67,7 +84,7 @@ class Marque {
     this.doorImage,
     this.preserveLogoColor = false,
     this.works = const <Work>[],
-    this.accent = 0x1FF1EDE4,
+    this.accent = houseAccent,
   });
 
   /// How the name appears on a door and on the wall.
@@ -477,8 +494,11 @@ List<Marque> marquesIn(MarqueTier tier) =>
 /// The vestibule and the index share one order: the open collection A–Z, then
 /// the private landing A–Z. Tier stays on the record; it no longer labels the
 /// wall above the open collection.
-List<Marque> alphabeticalMarques({bool boutique = false}) {
-  final result = marques
+List<Marque> alphabeticalMarques({
+  bool boutique = false,
+  List<Marque> from = marques,
+}) {
+  final result = from
       .where((marque) => (marque.tier == MarqueTier.boutique) == boutique)
       .toList();
   result.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
