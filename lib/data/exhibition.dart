@@ -129,7 +129,7 @@ const marques = <Marque>[
     doorImage: 'assets/collections/ferrari-door.jpg',
     line: 'The best Ferrari ever made is the next one.',
     grammar: RoomGrammar.grid,
-    accent: 0x3A1114,
+    accent: 0xFF3A1114,
     works: [
       Work(model: '12Cilindri', year: '2024', slug: 'ferrari-12cilindri'),
       Work(model: '296 GTB', year: '2022', slug: 'ferrari-296-gtb'),
@@ -147,7 +147,7 @@ const marques = <Marque>[
     doorImage: 'assets/collections/lamborghini.jpg',
     line: 'Expect the Unexpected',
     grammar: RoomGrammar.wedge,
-    accent: 0xC8B28B,
+    accent: 0xFFC8B28B,
     works: [
       Work(model: 'Revuelto', year: '2023', slug: 'lamborghini-revuelto'),
       Work(model: 'Temerario', year: '2024', slug: 'lamborghini-temerario'),
@@ -170,7 +170,7 @@ const marques = <Marque>[
     doorImage: 'assets/collections/porsche.jpg',
     line: 'There is no substitute.',
     grammar: RoomGrammar.archive,
-    accent: 0x9AA0A0,
+    accent: 0xFF9AA0A0,
     works: [
       Work(
         model: '911 GT3 RS',
@@ -201,7 +201,7 @@ const marques = <Marque>[
     doorImage: 'assets/collections/mclaren.jpg',
     line: 'Fearlessly forward. The pursuit of better.',
     grammar: RoomGrammar.salon,
-    accent: 0xD26100,
+    accent: 0xFFD26100,
     works: [
       Work(
         model: '750S',
@@ -234,7 +234,7 @@ const marques = <Marque>[
     doorImage: 'assets/collections/aston_martin.jpg',
     line: 'Power, Beauty and Soul.',
     grammar: RoomGrammar.salon,
-    accent: 0x004225,
+    accent: 0xFF004225,
     works: [
       Work(model: 'DB12', year: '2023', slug: 'aston-martin-db12'),
       Work(model: 'Vanquish', year: '2024', slug: 'aston-martin-vanquish'),
@@ -258,7 +258,7 @@ const marques = <Marque>[
     doorImage: 'assets/collections/maserati.jpg',
     line: 'Luxury, Every Day',
     grammar: RoomGrammar.salon,
-    accent: 0x003B71,
+    accent: 0xFF003B71,
     works: [
       Work(
         model: 'MC20',
@@ -288,7 +288,7 @@ const marques = <Marque>[
     doorImage: 'assets/collections/bugatti.jpg',
     line: 'If comparable, it is no longer Bugatti',
     grammar: RoomGrammar.salon,
-    accent: 0x0033A0,
+    accent: 0xFF0033A0,
     works: [
       Work(model: 'Tourbillon', year: '2024', slug: 'bugatti-tourbillon'),
       Work(
@@ -325,7 +325,7 @@ const marques = <Marque>[
     doorImage: 'assets/collections/koenigsegg.jpg',
     line: 'No compromises. No fear of failure.',
     grammar: RoomGrammar.salon,
-    accent: 0xC8C8C8,
+    accent: 0xFFC8C8C8,
     works: [
       Work(model: 'CC850', year: '2022', slug: 'koenigsegg-cc850'),
       Work(model: 'Gemera', year: '2023', slug: 'koenigsegg-gemera'),
@@ -351,7 +351,7 @@ const marques = <Marque>[
     doorImage: 'assets/collections/pagani.jpg',
     line: 'Knowledge is the daughter of experience',
     grammar: RoomGrammar.salon,
-    accent: 0xC8B28B,
+    accent: 0xFFC8B28B,
     works: [
       Work(model: 'Utopia', year: '2022', slug: 'pagani-utopia'),
       Work(model: 'Huayra R', year: '2021', slug: 'pagani-huayra-r'),
@@ -372,7 +372,7 @@ const marques = <Marque>[
     doorImage: 'assets/collections/rimac.jpg',
     line: 'Forging the future, faster.',
     grammar: RoomGrammar.salon,
-    accent: 0x00A8E8,
+    accent: 0xFF00A8E8,
     works: [Work(model: 'Nevera', year: '2021', slug: 'rimac-nevera')],
   ),
   Marque(
@@ -385,7 +385,7 @@ const marques = <Marque>[
     doorImage: 'assets/collections/gma.jpg',
     line: 'Driving Perfection',
     grammar: RoomGrammar.salon,
-    accent: 0x8A8F94,
+    accent: 0xFF8A8F94,
     works: [
       Work(
         model: 'T.50',
@@ -411,7 +411,7 @@ const marques = <Marque>[
     doorImage: 'assets/collections/apollo.jpg',
     line: 'Rebellious German Engineering',
     grammar: RoomGrammar.salon,
-    accent: 0x8E1B2E,
+    accent: 0xFF8E1B2E,
     works: [Work(model: 'Intensa Emozione', year: '2017', slug: 'apollo-ie')],
   ),
   Marque(
