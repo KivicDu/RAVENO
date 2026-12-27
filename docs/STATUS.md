@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-14
+Last updated: 2026-12-23
 
 This is the honest map of what is real and what is theatre. Update it when a
 surface changes state.
@@ -17,26 +17,27 @@ surface changes state.
 | Ferrari / Lamborghini / Porsche rooms | Local `const marques`, a distinct grammar per room |
 | Nine salon rooms | McLaren, Aston Martin, Maserati, Bugatti, Koenigsegg, Pagani, Rimac, Gordon Murray Automotive and Apollo hang real plates on the shared Salon grammar |
 | Five waiting rooms | Czinger, De Tomaso, Hennessey, Pininfarina and Zenvo show a crest and one honest line; no borrowed photographs |
-| Detail room | Full-bleed cover, `OFFERED FOR SALE`, model and year, supplied note when real, a second plate, private enquiry and the rest of the room; no price or specification |
-| Index | Local search over the marques the account may see; Boutique hidden without access |
+| Detail room | Full-bleed cover, `OFFERED FOR SALE`, model and year, the marque's hairline, supplied note when real, a second plate, private enquiry, a quiet Save line and the rest of the room; no price or specification |
+| Backend connection | With `--dart-define=API_BASE_URL=http://<host>:3000/v1`: sign in, refresh on 401, sign out, collection, Boutique access, Saved and enquiries go to the API in `backend/`. Without it the app runs on its bundled data as before |
+| Sign out | Clears the session and everything the last account left in memory (tab, private access, shortlist) |
+| Home register | Each mark opens that marque's room; a marque the account cannot see leads to sourcing |
+| Index | Local search over the marques the account may see (bundled, or what the server returned); Boutique hidden without access |
 | Navigation | Five tabs, label on tap, page rise, rotating marque mark |
 | Theme and shared widgets | Tokens, `GIcon` set, common controls |
-| Tests | `flutter test --timeout 60s` — 32 passing |
+| Tests | `flutter test --timeout 60s`; `cd backend && npm test` for the API |
 | Asset bundle | `flutter build bundle` succeeds; 78 curated plates in `assets/collections/cars/` |
 
 ## Mocked or local-only
 
 | Surface | What is fake | What replaces it |
 |---|---|---|
-| Login | Any valid email and an 8-character password is accepted | `POST /auth/session` |
-| Session token | `mock:<timestamp>` stored locally | Access + refresh token |
-| Collection data | `lib/data/exhibition.dart` constants | `GET /wings` and works; Boutique gated server-side |
-| Boutique access | Local prototype flag, persisted in `shared_preferences`, toggled in Profile | An `access` claim from the session or wings response |
+| Login, session | Without `API_BASE_URL`: any valid email and an 8-character password, `mock:<timestamp>` token | Done with `API_BASE_URL` |
+| Collection data | Without `API_BASE_URL`: `lib/data/exhibition.dart` constants | Done with `API_BASE_URL`: `GET /wings` and `/works` |
+| Boutique access | Without `API_BASE_URL`: local preview flag toggled in Profile | Done with `API_BASE_URL`: `collector.privateAccess`, toggle hidden |
+| Saved | Without `API_BASE_URL`: in memory, resets on cold start. Legacy `Vehicle` cards still list when saved from their old pages | Done with `API_BASE_URL`: `GET/PUT/DELETE /saved` |
+| Enquiry forms | Without `API_BASE_URL`: prototype confirmation | Done with `API_BASE_URL`: `POST /enquiries`, failure shown in the form |
 | Home news | Local `lib/data/news.dart` stories with representative archive images | A reviewed editorial feed |
-| Index | In-memory filter | `GET /works?q=` |
-| Saved | In-memory set of legacy `Vehicle` ids; resets on cold start | `GET/PUT/DELETE /saved` with work ids |
-| Enquiry forms | Validation and a confirmation screen; no network | `POST /enquiries` |
-| Collector profile | Static name and copy | `GET /collector` |
+| Collector profile | Static welcome copy; the name is not shown | `GET /collector` already fetched for access; showing the name is a design decision |
 | Concierge, society | Editorial copy | Product decision |
 | Configurator | Four sample groups, one locked option | Fitment rules and a real catalogue |
 | 3D view | A still photograph, no rotation | A 3D pipeline or an honest static label |
@@ -45,10 +46,12 @@ surface changes state.
 
 ## Not started
 
-- Backend integration and environment configuration.
-- Real inventory, media dimensions and CDN.
-- Saved migration from `Vehicle` to `Work`.
-- Failure, empty, loading and retry states for network screens.
+- Real inventory and CDN.
+- Retiring the legacy `Vehicle` pages (vehicle detail, 3D, reservation,
+  collector). Home no longer opens them; only a vehicle saved from them
+  still reaches them.
+- Server search (`GET /works?q=`); Index filters the collection already
+  fetched, which is complete at today's size.
 - Offline behaviour and image caching.
 - Push notifications and concierge messaging.
 - Analytics, crash reporting and performance budgets.

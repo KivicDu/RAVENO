@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/exhibition.dart';
 import '../state/app_state.dart';
 import '../theme/raveno_theme.dart';
+import '../widgets/common.dart';
 import '../widgets/icons.dart';
 import 'wing.dart';
 
@@ -53,10 +54,11 @@ class _IndexRoomState extends State<IndexRoom> {
   @override
   Widget build(BuildContext context) {
     final query = _query.trim().toLowerCase();
-    final privateAccess = AppScope.of(context).privateAccess;
-    final visible = privateAccess
-        ? marques
-        : marques.where((marque) => marque.tier != MarqueTier.boutique);
+    final state = AppScope.of(context);
+    final privateAccess = state.privateAccess;
+    // The server already leaves out what this account may not see; without a
+    // server the bundled collection is filtered the same way.
+    final visible = state.collection;
     final marqueMatches = <Marque>[];
     final workMatches = <({Marque marque, int index, Work work})>[];
 
@@ -118,11 +120,11 @@ class _IndexRoomState extends State<IndexRoom> {
                 padding: const EdgeInsets.only(bottom: Gap.xxl),
                 children: [
                   if (query.isEmpty) ...[
-                    for (final marque in alphabeticalMarques())
+                    for (final marque in state.openMarques)
                       _MarqueRow(marque: marque),
-                    if (privateAccess) ...[
+                    if (privateAccess && state.privateMarques.isNotEmpty) ...[
                       const _TierLabel(label: 'PRIVATE'),
-                      for (final marque in alphabeticalMarques(boutique: true))
+                      for (final marque in state.privateMarques)
                         _MarqueRow(marque: marque),
                     ],
                   ] else ...[
@@ -196,7 +198,7 @@ class _MarqueRow extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Image.asset(
+                archiveImage(
                   marque.logo,
                   width: 24,
                   height: 24,
@@ -258,7 +260,7 @@ class _WorkRow extends StatelessWidget {
                 SizedBox(
                   width: 44,
                   height: 44,
-                  child: Image.asset(
+                  child: archiveImage(
                     work.cover,
                     fit: BoxFit.cover,
                     excludeFromSemantics: true,

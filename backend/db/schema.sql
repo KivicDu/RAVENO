@@ -52,6 +52,8 @@ CREATE TABLE wings (
   door_image_path TEXT,                      -- NULL khi hãng chưa có ảnh cửa
   line            VARCHAR(180) NOT NULL,
   grammar         wing_grammar NOT NULL,
+  -- Màu đường kẻ của hãng trên trang chi tiết xe, dạng #RRGGBB.
+  accent          TEXT CHECK (accent ~ '^#[0-9A-F]{6}$'),
   display_order   INTEGER NOT NULL UNIQUE
 );
 
@@ -67,9 +69,10 @@ CREATE TABLE works (
   image_height INTEGER NOT NULL CHECK (image_height >= 1),
   alt          TEXT NOT NULL,
   position     INTEGER NOT NULL CHECK (position >= 0),
-  -- Lưu sẵn nhưng CHƯA trả về: contract 0.1.0 chưa có field cho ảnh thứ hai
-  -- và câu giới thiệu. Thêm vào API cần đổi contract + duyệt thiết kế.
+  -- Ảnh thứ hai (…-2.jpg) và câu giới thiệu của hãng, hiện ở trang chi tiết.
   plate_path   TEXT,
+  plate_width  INTEGER CHECK (plate_width >= 1),
+  plate_height INTEGER CHECK (plate_height >= 1),
   note         TEXT,
   created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );

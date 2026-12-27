@@ -14,6 +14,7 @@ export const wings = [
     "door": "assets/collections/aston_martin.jpg",
     "line": "Power, Beauty and Soul.",
     "grammar": "salon",
+    "accent": "#004225",
     "works": [
       {
         "model": "DB12",
@@ -23,6 +24,8 @@ export const wings = [
         "w": 1800,
         "h": 1012,
         "plate": "assets/collections/cars/aston-martin-db12-2.jpg",
+        "plateW": 1800,
+        "plateH": 1012,
         "note": null,
         "alt": "Aston Martin DB12"
       },
@@ -34,6 +37,8 @@ export const wings = [
         "w": 1470,
         "h": 1800,
         "plate": "assets/collections/cars/aston-martin-vanquish-2.jpg",
+        "plateW": 1800,
+        "plateH": 1200,
         "note": null,
         "alt": "Aston Martin Vanquish"
       },
@@ -45,6 +50,8 @@ export const wings = [
         "w": 1800,
         "h": 1012,
         "plate": "assets/collections/cars/aston-martin-vantage-2.jpg",
+        "plateW": 1800,
+        "plateH": 1012,
         "note": null,
         "alt": "Aston Martin Vantage"
       },
@@ -56,6 +63,8 @@ export const wings = [
         "w": 1800,
         "h": 1128,
         "plate": "assets/collections/cars/aston-martin-one-77-2.jpg",
+        "plateW": 1800,
+        "plateH": 842,
         "note": "The most exclusive Aston Martin of the ‘Gaydon era’, One-77, was limited to 77 unique examples.",
         "alt": "Aston Martin One-77"
       }
@@ -71,6 +80,7 @@ export const wings = [
     "door": "assets/collections/bugatti.jpg",
     "line": "If comparable, it is no longer Bugatti",
     "grammar": "salon",
+    "accent": "#0033A0",
     "works": [
       {
         "model": "Tourbillon",
@@ -80,6 +90,8 @@ export const wings = [
         "w": 1800,
         "h": 1106,
         "plate": "assets/collections/cars/bugatti-tourbillon-2.jpg",
+        "plateW": 1800,
+        "plateH": 1106,
         "note": null,
         "alt": "Bugatti Tourbillon"
       },
@@ -91,6 +103,8 @@ export const wings = [
         "w": 1800,
         "h": 1278,
         "plate": "assets/collections/cars/bugatti-chiron-2.jpg",
+        "plateW": 1800,
+        "plateH": 1350,
         "note": "Breaking new barriers and dimensions through a modern reinterpretation of BUGATTI'S iconic history.",
         "alt": "Bugatti Chiron"
       },
@@ -102,6 +116,8 @@ export const wings = [
         "w": 1800,
         "h": 1200,
         "plate": "assets/collections/cars/bugatti-w16-mistral-2.jpg",
+        "plateW": 1800,
+        "plateH": 1200,
         "note": null,
         "alt": "Bugatti W16 Mistral"
       },
@@ -113,6 +129,8 @@ export const wings = [
         "w": 1800,
         "h": 1012,
         "plate": "assets/collections/cars/bugatti-la-voiture-noire-2.jpg",
+        "plateW": 1800,
+        "plateH": 1012,
         "note": "A one-of-a-kind homage to the long-lost Type 57 SC ATLANTIC.",
         "alt": "Bugatti La Voiture Noire"
       },
@@ -124,6 +142,8 @@ export const wings = [
         "w": 1800,
         "h": 1200,
         "plate": "assets/collections/cars/bugatti-centodieci-2.jpg",
+        "plateW": 1800,
+        "plateH": 1200,
         "note": "Ten limited-edition tributes to the supercar of the 1990s—the EB 110.",
         "alt": "Bugatti Centodieci"
       }
@@ -139,6 +159,7 @@ export const wings = [
     "door": "assets/collections/ferrari-door.jpg",
     "line": "The best Ferrari ever made is the next one.",
     "grammar": "grid",
+    "accent": "#3A1114",
     "works": [
       {
         "model": "12Cilindri",
@@ -148,6 +169,8 @@ export const wings = [
         "w": 1800,
         "h": 1012,
         "plate": "assets/collections/cars/ferrari-12cilindri-2.jpg",
+        "plateW": 1800,
+        "plateH": 1012,
         "note": null,
         "alt": "Ferrari 12Cilindri"
       },
@@ -159,6 +182,8 @@ export const wings = [
         "w": 1800,
         "h": 1012,
         "plate": "assets/collections/cars/ferrari-296-gtb-2.jpg",
+        "plateW": 1800,
+        "plateH": 1012,
         "note": null,
         "alt": "Ferrari 296 GTB"
       },
@@ -170,6 +195,8 @@ export const wings = [
         "w": 1800,
         "h": 1012,
         "plate": "assets/collections/cars/ferrari-f8-tributo-2.jpg",
+        "plateW": 1800,
+        "plateH": 1125,
         "note": null,
         "alt": "Ferrari F8 Tributo"
       },
@@ -181,6 +208,8 @@ export const wings = [
         "w": 1800,
         "h": 1012,
         "plate": "assets/collections/cars/ferrari-sf90-stradale-2.jpg",
+        "plateW": 1800,
+        "plateH": 1012,
         "note": null,
         "alt": "Ferrari SF90 Stradale"
       }
@@ -196,6 +225,7 @@ export const wings = [
     "door": "assets/collections/gma.jpg",
     "line": "Driving Perfection",
     "grammar": "salon",
+    "accent": "#8A8F94",
     "works": [
       {
         "model": "T.50",
@@ -205,6 +235,8 @@ export const wings = [
         "w": 1800,
         "h": 1162,
         "plate": "assets/collections/cars/gma-t50-2.jpg",
+        "plateW": 1800,
+        "plateH": 1200,
         "note": "A 663 bhp naturally aspirated V12 supercar with a revolutionary rear-mounted fan system. 997 kg. 100 units worldwide.",
         "alt": "Gordon Murray Automotive T.50"
       },
@@ -216,6 +248,8 @@ export const wings = [
         "w": 1800,
         "h": 1200,
         "plate": "assets/collections/cars/gma-t33-2.jpg",
+        "plateW": 1800,
+        "plateH": 1203,
         "note": null,
         "alt": "Gordon Murray Automotive T.33"
       }
@@ -231,6 +265,7 @@ export const wings = [
     "door": "assets/collections/koenigsegg.jpg",
     "line": "No compromises. No fear of failure.",
     "grammar": "salon",
+    "accent": "#C8C8C8",
     "works": [
       {
         "model": "CC850",
@@ -240,6 +275,8 @@ export const wings = [
         "w": 1800,
         "h": 1312,
         "plate": "assets/collections/cars/koenigsegg-cc850-2.jpg",
+        "plateW": 1800,
+        "plateH": 1006,
         "note": null,
         "alt": "Koenigsegg CC850"
       },
@@ -251,6 +288,8 @@ export const wings = [
         "w": 1800,
         "h": 1312,
         "plate": "assets/collections/cars/koenigsegg-gemera-2.jpg",
+        "plateW": 1800,
+        "plateH": 1012,
         "note": null,
         "alt": "Koenigsegg Gemera"
       },
@@ -262,6 +301,8 @@ export const wings = [
         "w": 1800,
         "h": 1312,
         "plate": "assets/collections/cars/koenigsegg-jesko-attack-2.jpg",
+        "plateW": 1800,
+        "plateH": 1200,
         "note": null,
         "alt": "Koenigsegg Jesko Attack"
       },
@@ -273,6 +314,8 @@ export const wings = [
         "w": 1800,
         "h": 1312,
         "plate": "assets/collections/cars/koenigsegg-one-1-2.jpg",
+        "plateW": 1800,
+        "plateH": 937,
         "note": null,
         "alt": "Koenigsegg One:1"
       },
@@ -284,6 +327,8 @@ export const wings = [
         "w": 1800,
         "h": 1312,
         "plate": "assets/collections/cars/koenigsegg-ccxr-trevita-2.jpg",
+        "plateW": 1800,
+        "plateH": 1200,
         "note": null,
         "alt": "Koenigsegg CCXR Trevita"
       }
@@ -299,6 +344,7 @@ export const wings = [
     "door": "assets/collections/lamborghini.jpg",
     "line": "Expect the Unexpected",
     "grammar": "wedge",
+    "accent": "#C8B28B",
     "works": [
       {
         "model": "Revuelto",
@@ -308,6 +354,8 @@ export const wings = [
         "w": 1800,
         "h": 1029,
         "plate": "assets/collections/cars/lamborghini-revuelto-2.jpg",
+        "plateW": 1800,
+        "plateH": 1029,
         "note": null,
         "alt": "Lamborghini Revuelto"
       },
@@ -319,6 +367,8 @@ export const wings = [
         "w": 1800,
         "h": 1028,
         "plate": "assets/collections/cars/lamborghini-temerario-2.jpg",
+        "plateW": 1800,
+        "plateH": 1028,
         "note": null,
         "alt": "Lamborghini Temerario"
       },
@@ -330,6 +380,8 @@ export const wings = [
         "w": 1800,
         "h": 1029,
         "plate": "assets/collections/cars/lamborghini-huracan-sto-2.jpg",
+        "plateW": 1800,
+        "plateH": 1800,
         "note": null,
         "alt": "Lamborghini Huracán STO"
       },
@@ -341,6 +393,8 @@ export const wings = [
         "w": 1800,
         "h": 1012,
         "plate": "assets/collections/cars/lamborghini-veneno-2.jpg",
+        "plateW": 1800,
+        "plateH": 1012,
         "note": "The ultimate racing prototype for the road.",
         "alt": "Lamborghini Veneno"
       }
@@ -356,6 +410,7 @@ export const wings = [
     "door": "assets/collections/maserati.jpg",
     "line": "Luxury, Every Day",
     "grammar": "salon",
+    "accent": "#003B71",
     "works": [
       {
         "model": "MC20",
@@ -365,6 +420,8 @@ export const wings = [
         "w": 1800,
         "h": 1013,
         "plate": "assets/collections/cars/maserati-mc20-2.jpg",
+        "plateW": 1800,
+        "plateH": 1013,
         "note": "Maserati MC20: the supercar interpreting the Trident's DNA through sportiness.",
         "alt": "Maserati MC20"
       },
@@ -376,6 +433,8 @@ export const wings = [
         "w": 1800,
         "h": 1013,
         "plate": "assets/collections/cars/maserati-gt2-stradale-2.jpg",
+        "plateW": 1800,
+        "plateH": 1013,
         "note": "Born on the track, built for the road.",
         "alt": "Maserati GT2 Stradale"
       },
@@ -387,6 +446,8 @@ export const wings = [
         "w": 1800,
         "h": 1200,
         "plate": "assets/collections/cars/maserati-mc12-2.jpg",
+        "plateW": 1800,
+        "plateH": 975,
         "note": null,
         "alt": "Maserati MC12"
       }
@@ -402,6 +463,7 @@ export const wings = [
     "door": "assets/collections/mclaren.jpg",
     "line": "Fearlessly forward. The pursuit of better.",
     "grammar": "salon",
+    "accent": "#D26100",
     "works": [
       {
         "model": "750S",
@@ -411,6 +473,8 @@ export const wings = [
         "w": 1800,
         "h": 984,
         "plate": "assets/collections/cars/mclaren-750s-2.jpg",
+        "plateW": 1800,
+        "plateH": 1050,
         "note": "Explore the McLaren 750S, with 750PS, a 4.0-litre twin-turbo V8, lightweight construction and an intensely connected driving experience.",
         "alt": "McLaren 750S"
       },
@@ -422,6 +486,8 @@ export const wings = [
         "w": 1800,
         "h": 1043,
         "plate": "assets/collections/cars/mclaren-artura-2.jpg",
+        "plateW": 1800,
+        "plateH": 1323,
         "note": null,
         "alt": "McLaren Artura"
       },
@@ -433,6 +499,8 @@ export const wings = [
         "w": 1800,
         "h": 1012,
         "plate": "assets/collections/cars/mclaren-765lt-2.jpg",
+        "plateW": 1800,
+        "plateH": 1800,
         "note": null,
         "alt": "McLaren 765LT"
       },
@@ -444,6 +512,8 @@ export const wings = [
         "w": 1800,
         "h": 1604,
         "plate": "assets/collections/cars/mclaren-f1-2.jpg",
+        "plateW": 1800,
+        "plateH": 800,
         "note": "Discover the story of the legendary McLaren F1 - a technological masterpiece and the finest sports car of its generation.",
         "alt": "McLaren F1"
       }
@@ -459,6 +529,7 @@ export const wings = [
     "door": "assets/collections/pagani.jpg",
     "line": "Knowledge is the daughter of experience",
     "grammar": "salon",
+    "accent": "#C8B28B",
     "works": [
       {
         "model": "Utopia",
@@ -468,6 +539,8 @@ export const wings = [
         "w": 1800,
         "h": 1012,
         "plate": "assets/collections/cars/pagani-utopia-2.jpg",
+        "plateW": 1800,
+        "plateH": 1012,
         "note": null,
         "alt": "Pagani Utopia"
       },
@@ -479,6 +552,8 @@ export const wings = [
         "w": 1800,
         "h": 1272,
         "plate": "assets/collections/cars/pagani-huayra-r-2.jpg",
+        "plateW": 1800,
+        "plateH": 1272,
         "note": null,
         "alt": "Pagani Huayra R"
       },
@@ -490,6 +565,8 @@ export const wings = [
         "w": 1800,
         "h": 1195,
         "plate": "assets/collections/cars/pagani-zonda-cinque-2.jpg",
+        "plateW": 1800,
+        "plateH": 1195,
         "note": null,
         "alt": "Pagani Zonda Cinque"
       },
@@ -501,6 +578,8 @@ export const wings = [
         "w": 1800,
         "h": 1286,
         "plate": "assets/collections/cars/pagani-zonda-hp-barchetta-2.jpg",
+        "plateW": 1800,
+        "plateH": 1286,
         "note": null,
         "alt": "Pagani Zonda HP Barchetta"
       }
@@ -516,6 +595,7 @@ export const wings = [
     "door": "assets/collections/porsche.jpg",
     "line": "There is no substitute.",
     "grammar": "archive",
+    "accent": "#9AA0A0",
     "works": [
       {
         "model": "911 GT3 RS",
@@ -525,6 +605,8 @@ export const wings = [
         "w": 1800,
         "h": 1224,
         "plate": "assets/collections/cars/porsche-911-gt3-rs-2.jpg",
+        "plateW": 1800,
+        "plateH": 1012,
         "note": "The 911 GT3 RS in top form. With increased race track performance – thanks to radical downforce and intelligent lightweight construction.",
         "alt": "Porsche 911 GT3 RS"
       },
@@ -536,6 +618,8 @@ export const wings = [
         "w": 1800,
         "h": 1013,
         "plate": "assets/collections/cars/porsche-911-turbo-s-2.jpg",
+        "plateW": 1800,
+        "plateH": 1224,
         "note": "One of a kind. Experience the perfect symbiosis of breathtaking performance and sporty elegance at the wheel of the new 911 Turbo S.",
         "alt": "Porsche 911 Turbo S"
       }
@@ -551,6 +635,7 @@ export const wings = [
     "door": "assets/collections/rimac.jpg",
     "line": "Forging the future, faster.",
     "grammar": "salon",
+    "accent": "#00A8E8",
     "works": [
       {
         "model": "Nevera",
@@ -560,6 +645,8 @@ export const wings = [
         "w": 1800,
         "h": 986,
         "plate": "assets/collections/cars/rimac-nevera-2.jpg",
+        "plateW": 1800,
+        "plateH": 1012,
         "note": null,
         "alt": "Rimac Nevera"
       }
@@ -575,6 +662,7 @@ export const wings = [
     "door": "assets/collections/apollo.jpg",
     "line": "Rebellious German Engineering",
     "grammar": "salon",
+    "accent": "#8E1B2E",
     "works": [
       {
         "model": "Intensa Emozione",
@@ -584,6 +672,8 @@ export const wings = [
         "w": 1800,
         "h": 1197,
         "plate": "assets/collections/cars/apollo-ie-2.jpg",
+        "plateW": 1800,
+        "plateH": 1197,
         "note": null,
         "alt": "Apollo Automobil Intensa Emozione"
       }
@@ -599,6 +689,7 @@ export const wings = [
     "door": "assets/collections/czinger.jpg",
     "line": "The archive for this marque is in preparation.",
     "grammar": "crest",
+    "accent": null,
     "works": []
   },
   {
@@ -611,6 +702,7 @@ export const wings = [
     "door": "assets/collections/detomaso.jpg",
     "line": "The archive for this marque is in preparation.",
     "grammar": "crest",
+    "accent": null,
     "works": []
   },
   {
@@ -623,6 +715,7 @@ export const wings = [
     "door": "assets/collections/hennessey.jpg",
     "line": "The archive for this marque is in preparation.",
     "grammar": "crest",
+    "accent": null,
     "works": []
   },
   {
@@ -635,6 +728,7 @@ export const wings = [
     "door": "assets/collections/pininfarina.jpg",
     "line": "The archive for this marque is in preparation.",
     "grammar": "crest",
+    "accent": null,
     "works": []
   },
   {
@@ -647,6 +741,7 @@ export const wings = [
     "door": "assets/collections/zenvo-door.jpg",
     "line": "The archive for this marque is in preparation.",
     "grammar": "crest",
+    "accent": null,
     "works": []
   }
 ];

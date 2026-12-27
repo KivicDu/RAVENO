@@ -35,14 +35,17 @@ for b in re.split(r"\n  Marque\(", body)[1:]:
         slug = dstr(re.search(r"slug:\s*('[^']*')", w).group(1))
         nm = re.search(r"note:\s*((?:\s*(?:'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"))+)", w)
         cover = f'assets/collections/cars/{slug}-1.jpg'
+        plate = f'assets/collections/cars/{slug}-2.jpg'
         width, height = Image.open(cover).size
+        plate_w, plate_h = Image.open(plate).size
         works.append(dict(
             model=model, year=year, slug=slug, image=cover, w=width, h=height,
-            plate=f'assets/collections/cars/{slug}-2.jpg',
+            plate=plate, plateW=plate_w, plateH=plate_h,
             note=dstr(nm.group(1)) if nm else None,
         ))
     line_raw = re.search(r"\n    line: (.+?),\n", b).group(1)
     door = re.search(r"doorImage: ('[^']*')", b)
+    accent = re.search(r"accent: 0x([0-9A-Fa-f]{8}|[0-9A-Fa-f]{6}),", b)
     wings.append(dict(
         slug=dstr(re.search(r"slug: ('[^']*')", b).group(1)),
         name=dstr(re.search(r"name: ('[^']*')", b).group(1)),
@@ -53,6 +56,8 @@ for b in re.split(r"\n  Marque\(", body)[1:]:
         door=dstr(door.group(1)) if door else None,
         line=waiting if line_raw.strip() == '_waitingLine' else dstr(line_raw),
         grammar=re.search(r"grammar: RoomGrammar\.(\w+)", b).group(1),
+        # Màu đường kẻ của hãng, dạng #RRGGBB; None thì app dùng màu mặc định.
+        accent=('#' + accent.group(1)[-6:].upper()) if accent else None,
         works=works,
     ))
 
