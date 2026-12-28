@@ -1,12 +1,17 @@
 # Frontend ↔ backend contract
 
-**Status:** draft `0.1.0`. The normative definition is
+**Status:** draft `0.2.0`. The normative definition is
 [`openapi.yaml`](openapi.yaml). This document explains intent, the screen
 mapping and the migration order. If the two disagree, the YAML wins and this
 file is wrong.
 
-The backend is a separate repository. This client owns the contract because it
-describes what the interface needs; both sides review changes together.
+The backend lives in `backend/` (Node.js, Express, PostgreSQL); see
+`backend/README.md`. This client owns the contract because it describes what
+the interface needs; both sides review changes together.
+
+When `API_BASE_URL` is not set, the client runs on its bundled data
+(`lib/data/exhibition.dart`) with a local sign-in, so previews, tests and the
+web build work without a server.
 
 ## Conventions
 
@@ -61,52 +66,70 @@ release.
   "id": "col_01J...",
   "displayName": "Alex Morgan",
   "email": "alex@example.com",
+  "privateAccess": false,
   "createdAt": "2026-12-01T09:30:00Z"
 }
 ```
 
+`privateAccess` is the server's invitation to the private landing. The client
+mirrors it; the API still refuses Boutique rooms to an account without it.
+
 ### Wing
 
-One marque room. The collection hangs seventeen of them in three tiers:
+One marque room. The collection hangs seventeen of them in three API tiers:
 `supercar` (6), `hypercar` (5), `boutique` (6). `grammar` tells the client which
-hanging to use; the client falls back to `grid` for an unknown value.
+hanging to use: `grid`, `wedge`, `archive`, `salon` or `crest`; the client
+falls back to `salon` for an unknown value. The client
+presents the open tiers as one alphabetical collection and keeps the Boutique
+tier under its own `PRIVATE` heading; `tier` remains available for filtering and
+access.
 
 ```json
 {
   "slug": "ferrari",
   "name": "Ferrari",
+  "country": "Italy",
   "tier": "supercar",
   "logoUrl": "https://cdn.example.com/marques/ferrari.png",
   "logoHasColour": true,
   "doorImageUrl": "https://cdn.example.com/rooms/ferrari-door.jpg",
   "line": "Maranello builds its road cars from the racetrack outward.",
   "grammar": "grid",
+  "accent": "#3A1114",
   "workCount": 4
 }
 ```
 
-A marque whose archive holds only a crest returns `doorImageUrl: null`,
-`grammar: "crest"` and `workCount: 0`. The client shows a waiting room; it never
-borrows another marque's photograph to fill the gap.
+A marque whose archive holds no works returns `grammar: "crest"` and
+`workCount: 0`. Its `doorImageUrl` is the marque's own door photograph when one
+exists, otherwise `null`; the client never borrows another marque's photograph
+to fill the gap. `country` is the marque's home country and appears on the
+detail page. `accent` is the marque's single hairline colour on the detail
+page, or `null` for the house hairline.
 
 ```json
 {
   "slug": "mclaren",
   "name": "McLaren",
+  "country": "United Kingdom",
   "tier": "supercar",
   "logoUrl": "https://cdn.example.com/marques/mclaren.png",
   "logoHasColour": false,
   "doorImageUrl": null,
   "line": "The archive for this marque is in preparation.",
   "grammar": "crest",
+  "accent": null,
   "workCount": 0
 }
 ```
 
 `logoHasColour: false` means the mark is monochrome and the client tints it
 ivory. Do not pre-tint it server-side. `tier: "boutique"` is invitation-only;
-the API enforces access. The current UI renders all Boutique doors open and
-does not simulate a VIP toggle.
+the API enforces access and remains the authority: `GET /wings` leaves Boutique
+out for an account without `privateAccess`, and its rooms and works answer 403.
+With a server, the client reads `privateAccess` from the session and the
+Profile preview toggle is hidden. Without a server, the toggle remains a local
+prototype flag so the invited state can be reviewed.
 
 ### Work
 
@@ -115,21 +138,29 @@ specification here.
 
 ```json
 {
-  "id": "wrk_01J...",
+  "id": "wrk_ferrari-12cilindri",
+  "slug": "ferrari-12cilindri",
   "wingSlug": "ferrari",
   "model": "12Cilindri",
   "year": 2024,
-  "imageUrl": "https://cdn.example.com/works/12cilindri-underbody.jpg",
+  "imageUrl": "https://cdn.example.com/works/ferrari-12cilindri-1.jpg",
   "imageWidth": 1600,
   "imageHeight": 900,
-  "alt": "Ferrari 12Cilindri, aerodynamics from below",
+  "plateUrl": "https://cdn.example.com/works/ferrari-12cilindri-2.jpg",
+  "plateWidth": 1600,
+  "plateHeight": 1067,
+  "note": null,
+  "alt": "Ferrari 12Cilindri",
   "position": 1
 }
 ```
 
 `imageWidth` and `imageHeight` are required so the client can reserve the
 correct space before the bytes arrive. `position` orders the wall; ties fall
-back to the id.
+back to the id. `plateUrl` is the second study on the detail page. `note` is
+supplied archive copy or `null`, never filler. `id` stays stable when the
+server reloads its data, but the client still treats it as opaque; `slug` is
+for widget keys only.
 
 If the archive later holds a real specification, it is added as a **new**
 contract change with design review. The client must not invent it, and the
@@ -158,8 +189,16 @@ Saved is per collector. It is a work, not a legacy `Vehicle`.
 }
 ```
 
-`kind` is `private_viewing`, `private_enquiry` or `bespoke_sourcing`. `workId`
-and `preferredTiming` are optional. The response is a receipt, not the stored
+`kind` is `private_viewing`, `private_enquiry` or `bespoke_sourcing`. Each form
+sends only what its fields hold, so the forms keep their current layout:
+
+| Form | `subject` | `message` | `preferredTiming` |
+|---|---|---|---|
+| Request a private viewing | Automobile, required | not sent | Preferred timing |
+| Enquire privately | Enquiry about, optional | Your message, required | not sent |
+| Bespoke sourcing | Marque / model, required | Your preferences, may be empty | not sent |
+
+`workId` is sent when the form opens from a work. The response is a receipt, not the stored
 record:
 
 ```json
@@ -168,21 +207,22 @@ record:
 
 ## Screen mapping
 
-| Screen | Current source | Endpoint |
+| Screen | Without `API_BASE_URL` | With `API_BASE_URL` |
 |---|---|---|
-| Login | `AuthService` mock | `POST /auth/session` |
-| Profile | static | `GET /collector` |
-| Sign out | `AuthService` | `DELETE /auth/session` |
-| Vestibule | `const marques` | `GET /wings` |
-| Room | `const marques` | `GET /wings/{slug}` + `GET /wings/{slug}/works` |
-| Viewing room | the room payload | `GET /works/{id}` only if the list is stale |
-| Index | local search | `GET /works?q=&wing=` (local fallback allowed) |
-| Saved | in-memory `Vehicle` ids | `GET /saved`, `PUT /saved/{workId}`, `DELETE /saved/{workId}` |
-| Enquiry / concierge / room CTA | local validation only | `POST /enquiries` |
+| Login | local check | `POST /auth/session`, `POST /auth/refresh` on 401 |
+| Profile | local preview toggle | `privateAccess` from the session |
+| Sign out | clears local state | `DELETE /auth/session`, then clears local state |
+| Vestibule, rooms, viewing room | `const marques` | `GET /wings` + `GET /wings/{slug}/works` |
+| Index | local search | local search over the collection the server returned |
+| Home register | opens the marque's room | same, from the server's collection |
+| Saved | in memory | `GET /saved`, `PUT /saved/{workId}`, `DELETE /saved/{workId}` |
+| Enquiry / concierge / room CTA | local confirmation | `POST /enquiries` with `Idempotency-Key` |
+| Home desk | local `lib/data/news.dart` stories | unchanged (no endpoint yet) |
 
-Home, onboarding, society and the editorial copy have no backend dependency in
-this release. Reservation, configurator and 3D are prototypes and stay local
-until their product rules are agreed.
+Home film and register, onboarding, society and the editorial copy have no
+backend dependency in this release. The Home desk uses local stories until a
+reviewed feed exists. Reservation, configurator and 3D are prototypes and stay
+local until their product rules are agreed.
 
 ## Migration order
 
@@ -211,8 +251,8 @@ Do this in order; each step keeps the app runnable.
   window.
 - Any change to `Wing.grammar` needs a design review; it changes how a room
   hangs. `crest` is a real hanging for a room with no works yet.
-- Boutique access is a server decision. The client may label the door, but must
-  not own the unlock.
+- Private-landing access is a server decision. The client may label the door,
+  but must not own the unlock.
 - Media lives behind a CDN with long-lived cache headers. Public collection
   images may be public; anything collector-specific uses a signed URL.
 - No secrets in the repository. Backend credentials stay in the backend

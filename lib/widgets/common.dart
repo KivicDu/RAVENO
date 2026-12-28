@@ -9,9 +9,8 @@ void openScreen(BuildContext context, Widget screen) {
 
 /// Replaces the current route, leaving no way back to the previous gate.
 void replaceScreen(BuildContext context, Widget screen) {
-  Navigator.of(context).pushReplacement(
-    MaterialPageRoute<void>(builder: (_) => screen),
-  );
+  Navigator.of(context)
+      .pushReplacement(MaterialPageRoute<void>(builder: (_) => screen));
 }
 
 /// Clears the whole stack — used after sign out.
@@ -19,6 +18,48 @@ void resetToScreen(BuildContext context, Widget screen) {
   Navigator.of(context).pushAndRemoveUntil(
     MaterialPageRoute<void>(builder: (_) => screen),
     (route) => false,
+  );
+}
+
+/// A photograph or crest from the archive: a bundled asset path, or an
+/// absolute URL the API returned. A URL that fails leaves the space empty
+/// rather than showing a broken-image glyph.
+Image archiveImage(
+  String source, {
+  double? width,
+  double? height,
+  BoxFit? fit,
+  String? semanticLabel,
+  bool excludeFromSemantics = false,
+  Color? color,
+  BlendMode? colorBlendMode,
+  int? cacheWidth,
+}) {
+  if (source.startsWith('http://') || source.startsWith('https://')) {
+    return Image.network(
+      source,
+      width: width,
+      height: height,
+      fit: fit,
+      semanticLabel: semanticLabel,
+      excludeFromSemantics: excludeFromSemantics,
+      color: color,
+      colorBlendMode: colorBlendMode,
+      cacheWidth: cacheWidth,
+      errorBuilder: (context, error, stackTrace) =>
+          SizedBox(width: width, height: height),
+    );
+  }
+  return Image.asset(
+    source,
+    width: width,
+    height: height,
+    fit: fit,
+    semanticLabel: semanticLabel,
+    excludeFromSemantics: excludeFromSemantics,
+    color: color,
+    colorBlendMode: colorBlendMode,
+    cacheWidth: cacheWidth,
   );
 }
 

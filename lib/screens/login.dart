@@ -10,11 +10,7 @@ const _warmIvory = Color(0xFFEADFCB);
 const _bronze = Color(0xFFC8B28B);
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({
-    super.key,
-    required this.auth,
-    required this.onSignedIn,
-  });
+  const LoginScreen({super.key, required this.auth, required this.onSignedIn});
 
   final AuthService auth;
 
@@ -97,6 +93,9 @@ class _LoginScreenState extends State<LoginScreen> {
     } on ArgumentError {
       if (!mounted) return;
       setState(() => _error = 'Those details were not recognised.');
+    } on SignInFailure catch (failure) {
+      if (!mounted) return;
+      setState(() => _error = failure.message);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -139,7 +138,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     .toDouble();
                 return SingleChildScrollView(
                   child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight,
+                    ),
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(
                         Gap.gutter,
@@ -156,9 +157,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  _Monogram(
-                                    dimension: tight ? 132 : 220,
-                                  ),
+                                  _Monogram(dimension: tight ? 132 : 220),
                                   const SizedBox(height: Gap.l),
                                   Text(
                                     'RAVENO',
@@ -172,22 +171,24 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             ),
                             SizedBox(height: breath),
-                            SizedBox(
-                              height: tight ? Gap.xxxl : 56,
-                            ),
+                            SizedBox(height: tight ? Gap.xxxl : 56),
                             TextFormField(
                               controller: _email,
                               keyboardType: TextInputType.emailAddress,
-                              onChanged: (_) =>
-                                  setState(() => _error = null),
+                              textInputAction: TextInputAction.next,
+                              onChanged: (_) => setState(() => _error = null),
                               decoration: _fieldDecoration('Email'),
                             ),
                             const SizedBox(height: Gap.xl),
                             TextFormField(
                               controller: _password,
                               obscureText: _obscure,
-                              onChanged: (_) =>
-                                  setState(() => _error = null),
+                              textInputAction: TextInputAction.go,
+                              // Enter on the keyboard signs in, like the link.
+                              onFieldSubmitted: (_) {
+                                if (!_loading) _submit();
+                              },
+                              onChanged: (_) => setState(() => _error = null),
                               decoration: _fieldDecoration('Password').copyWith(
                                 suffixIcon: Semantics(
                                   button: true,
@@ -233,9 +234,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       ),
                               ),
                             ),
-                            SizedBox(
-                              height: tight ? Gap.xl : Gap.xxxl,
-                            ),
+                            SizedBox(height: tight ? Gap.xl : Gap.xxxl),
                             Semantics(
                               button: true,
                               enabled: !_loading,
@@ -258,8 +257,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                       decoration: _loading
                                           ? null
                                           : TextDecoration.underline,
-                                      decorationColor:
-                                          _bronze.withValues(alpha: 0.35),
+                                      decorationColor: _bronze.withValues(
+                                        alpha: 0.35,
+                                      ),
                                       decorationThickness: 1,
                                     ),
                                   ),
@@ -314,10 +314,12 @@ class _Monogram extends StatelessWidget {
   }
 }
 
-/// Signs out and clears the stack back to the membership gate.
+/// Signs out, forgets the last account's state and clears the stack back to
+/// the membership gate.
 Future<void> signOutAndGoToLogin(BuildContext context) async {
-  final auth = AppScope.read(context).auth;
-  await auth.signOut();
+  final state = AppScope.read(context);
+  final auth = state.auth;
+  await state.signOut();
   if (!context.mounted) return;
   resetToScreen(
     context,

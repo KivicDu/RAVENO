@@ -30,10 +30,7 @@ class _AppEntryState extends State<AppEntry> {
     if (!auth.isSignedIn) {
       replaceScreen(
         context,
-        LoginScreen(
-          auth: auth,
-          onSignedIn: (context) => _enter(auth, context),
-        ),
+        LoginScreen(auth: auth, onSignedIn: (context) => _enter(auth, context)),
       );
     } else {
       _enter(auth, context);

@@ -117,7 +117,6 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 1600));
     expect(find.byKey(const Key('vestibule')), findsNothing);
-    expect(find.text('R'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('tab-Collection')));
     await tester.pump(const Duration(milliseconds: 120));
@@ -125,7 +124,6 @@ void main() {
     // Halfway through, the new room is rising over the old one; both are
     // still on screen, so the page is pulled up rather than swapped.
     expect(find.byKey(const Key('vestibule')), findsOneWidget);
-    expect(find.text('R'), findsOneWidget);
     expect(find.text('Collection'), findsOneWidget);
 
     await tester.pump(const Duration(milliseconds: 500));
@@ -133,10 +131,11 @@ void main() {
     expect(find.text('R'), findsNothing);
     expect(find.text('Home'), findsNothing);
 
-    // The first landing is visible; the rest of the house is reached by
-    // scrolling. None of the inventory furniture is on the walls.
-    expect(find.text('SUPERCARS'), findsOneWidget);
-    expect(find.byKey(const Key('door-Ferrari')), findsOneWidget);
+    // The open collection begins alphabetically; the private landing sits
+    // below. None of the inventory furniture is on the walls.
+    expect(find.text('SUPERCARS'), findsNothing);
+    expect(find.text('HYPERCARS'), findsNothing);
+    expect(find.byKey(const Key('door-Aston Martin')), findsOneWidget);
     expect(marques, hasLength(17));
     expect(find.text('Search marque or model'), findsNothing);
     expect(find.text('THE CURATED VAULT'), findsNothing);
@@ -158,14 +157,14 @@ void main() {
     await tester.tap(find.byKey(const Key('tab-Collection')));
     await tester.pump(const Duration(milliseconds: 600));
 
-    await tester.tap(find.byKey(const Key('door-Ferrari')));
+    await enterDoor(tester, 'Ferrari');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
     // Ferrari is hung on its own grammar, with only the object and its year.
     expect(find.byKey(const Key('room-ferrari')), findsOneWidget);
     expect(
-      find.text('Maranello builds its road cars from the racetrack outward.'),
+      find.text(marques.firstWhere((marque) => marque.name == 'Ferrari').line),
       findsOneWidget,
     );
     expect(find.text('12Cilindri'), findsOneWidget);
@@ -188,6 +187,31 @@ void main() {
     await tester.tap(find.byType(QuietBack).last);
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byKey(const Key('room-ferrari')), findsOneWidget);
+  });
+
+  testWidgets('the detail page offers the automobile privately, without a '
+      'price', (tester) async {
+    final ferrari = marques.firstWhere((marque) => marque.slug == 'ferrari');
+    await tester.pumpWidget(MaterialApp(home: ViewingRoom(marque: ferrari)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byKey(const Key('viewing-room')), findsOneWidget);
+    expect(find.text('OFFERED FOR SALE'), findsOneWidget);
+    expect(find.text('Offered for sale'), findsNothing);
+    expect(find.text('FERRARI'), findsOneWidget);
+    expect(find.text('12Cilindri'), findsOneWidget);
+    expect(find.text('2024'), findsOneWidget);
+    expect(find.text('Italy'), findsOneWidget);
+    expect(find.text('Enquire privately'), findsOneWidget);
+    expect(find.text('Request a private viewing'), findsOneWidget);
+    expect(find.text('ALSO IN THIS ROOM'), findsOneWidget);
+
+    // The house never invents a figure or a specification to fill the page.
+    expect(find.text('Price'), findsNothing);
+    expect(find.text('Mileage'), findsNothing);
+    expect(find.text('Specifications'), findsNothing);
+    expect(find.text('01 / 04'), findsNothing);
   });
 
   testWidgets('each door leads to a room with a different hanging', (
@@ -247,9 +271,8 @@ void main() {
     expect(find.text('2023'), findsOneWidget);
   });
 
-  testWidgets('the vestibule hangs three tiers of seventeen doors', (
-    tester,
-  ) async {
+  testWidgets('the vestibule hangs the open collection and hides the private '
+      'landing', (tester) async {
     final auth = AuthService.inMemory();
     await tester.pumpWidget(
       AppScope(
@@ -261,32 +284,309 @@ void main() {
     await tester.tap(find.byKey(const Key('tab-Collection')));
     await tester.pump(const Duration(milliseconds: 600));
 
-    for (final marque in marques) {
+    final open = alphabeticalMarques();
+    final boutique = alphabeticalMarques(boutique: true);
+
+    expect(
+      open.map((marque) => marque.name),
+      orderedEquals([
+        'Aston Martin',
+        'Bugatti',
+        'Ferrari',
+        'Gordon Murray Automotive',
+        'Koenigsegg',
+        'Lamborghini',
+        'Maserati',
+        'McLaren',
+        'Pagani',
+        'Porsche',
+        'Rimac',
+      ]),
+    );
+    expect(
+      boutique.map((marque) => marque.name),
+      orderedEquals([
+        'Apollo Automobil',
+        'Czinger',
+        'De Tomaso',
+        'Hennessey',
+        'Pininfarina',
+        'Zenvo',
+      ]),
+    );
+
+    for (final marque in open) {
       await tester.dragUntilVisible(
         find.byKey(Key('door-${marque.name}')),
         find.byKey(const Key('vestibule')),
         const Offset(0, -240),
       );
       expect(find.byKey(Key('door-${marque.name}')), findsOneWidget);
-      if (marque.name == marquesIn(marque.tier).first.name) {
-        final heading = find.text(marque.tierLabel);
-        if (heading.evaluate().isEmpty) {
-          await tester.dragUntilVisible(
-            heading,
-            find.byKey(const Key('vestibule')),
-            const Offset(0, 240),
-          );
-        }
-        expect(heading, findsOneWidget);
-      }
     }
+
+    expect(find.text('SUPERCARS'), findsNothing);
+    expect(find.text('HYPERCARS'), findsNothing);
+
+    // The public account never sees the private landing — no locked frame and
+    // no mention of its name.
+    await tester.fling(
+      find.byKey(const Key('vestibule')),
+      const Offset(0, -1200),
+      1200,
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const Key('boutique-section')), findsNothing);
+    expect(find.text('PRIVATE'), findsNothing);
+    expect(find.text('BOUTIQUE'), findsNothing);
+    expect(find.textContaining('Boutique'), findsNothing);
+    expect(find.byKey(const Key('door-Zenvo')), findsNothing);
+
     expect(marques, hasLength(17));
     expect(marquesIn(MarqueTier.supercar), hasLength(6));
     expect(marquesIn(MarqueTier.hypercar), hasLength(5));
     expect(marquesIn(MarqueTier.boutique), hasLength(6));
   });
 
-  testWidgets('a crest-only marque waits without borrowing a photograph', (
+  testWidgets('a photographed door softens its image behind a centred mark', (
+    tester,
+  ) async {
+    final auth = AuthService.inMemory();
+    await tester.pumpWidget(
+      AppScope(
+        state: AppState(auth),
+        child: const MaterialApp(home: Shell()),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 1600));
+    await tester.tap(find.byKey(const Key('tab-Collection')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+
+    // Each door is inset from the screen and separated from the next frame.
+    final viewportWidth = tester
+        .getSize(find.byKey(const Key('vestibule')))
+        .width;
+    final first = tester.getRect(find.byKey(const Key('door-Aston Martin')));
+    final second = tester.getRect(find.byKey(const Key('door-Bugatti')));
+    expect(first.left, closeTo(Gap.l, 0.01));
+    expect(first.right, closeTo(viewportWidth - Gap.l, 0.01));
+    expect(second.top - first.bottom, closeTo(Gap.m, 0.01));
+
+    final ferrari = marques.firstWhere((marque) => marque.slug == 'ferrari');
+    final door = find.byKey(const Key('door-Ferrari'));
+    await tester.dragUntilVisible(
+      door,
+      find.byKey(const Key('vestibule')),
+      const Offset(0, -240),
+    );
+    await tester.pump();
+
+    // The photograph is a blurred texture under a dark scrim, then a glass
+    // pane blurs it again behind the mark.
+    expect(
+      find.descendant(of: door, matching: find.byType(ImageFiltered)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: door, matching: find.byType(BackdropFilter)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: door,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is ColoredBox && widget.color == const Color(0x80050607),
+        ),
+      ),
+      findsOneWidget,
+    );
+
+    // The door is one lock-up: the marque's own mark, then its name.
+    final logo = find.descendant(
+      of: door,
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is Image &&
+            widget.image is AssetImage &&
+            (widget.image as AssetImage).assetName == ferrari.logo,
+      ),
+    );
+    final name = find.descendant(of: door, matching: find.text('Ferrari'));
+    expect(logo, findsOneWidget);
+    expect(name, findsOneWidget);
+
+    final centre = tester.getCenter(door).dx;
+    expect(tester.getCenter(logo).dx, closeTo(centre, 0.5));
+    expect(tester.getCenter(name).dx, closeTo(centre, 0.5));
+    expect(
+      find.descendant(of: door, matching: find.text(ferrari.line)),
+      findsNothing,
+    );
+  });
+
+  testWidgets('the landing switches to a two-column grid of square marks', (
+    tester,
+  ) async {
+    final auth = AuthService.inMemory();
+    await tester.pumpWidget(
+      AppScope(
+        state: AppState(auth),
+        child: const MaterialApp(home: Shell()),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 1600));
+    await tester.tap(find.byKey(const Key('tab-Collection')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+
+    // Large doors are the default. The toggle changes the landing without
+    // changing the alphabetical order.
+    expect(find.text('Aston Martin'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('collection-view-toggle')));
+    await tester.pump();
+
+    final viewportWidth = tester
+        .getSize(find.byKey(const Key('vestibule')))
+        .width;
+    final first = find.byKey(const Key('door-Aston Martin'));
+    final second = find.byKey(const Key('door-Bugatti'));
+    final firstRect = tester.getRect(first);
+    final secondRect = tester.getRect(second);
+    final expectedCell = (viewportWidth - Gap.l * 2 - Gap.m) / 2;
+
+    expect(firstRect.left, closeTo(Gap.l, 0.01));
+    expect(firstRect.width, closeTo(expectedCell, 0.01));
+    expect(firstRect.height, closeTo(expectedCell, 0.01));
+    expect(secondRect.left, closeTo(firstRect.right + Gap.m, 0.01));
+    expect(secondRect.top, closeTo(firstRect.top, 0.01));
+
+    // A grid pane is a mark only: no marque name, and the photograph still
+    // sits under a full-cell glass sheet.
+    expect(
+      find.descendant(of: first, matching: find.text('Aston Martin')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: first, matching: find.byType(BackdropFilter)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: first, matching: find.byType(ImageFiltered)),
+      findsOneWidget,
+    );
+    final aston = marques.firstWhere((marque) => marque.slug == 'aston-martin');
+    expect(
+      find.descendant(
+        of: first,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Image &&
+              widget.image is AssetImage &&
+              (widget.image as AssetImage).assetName == aston.logo,
+        ),
+      ),
+      findsOneWidget,
+    );
+
+    // The same control returns to the large doors.
+    await tester.tap(find.byKey(const Key('collection-view-toggle')));
+    await tester.pump();
+    final door = tester.getRect(find.byKey(const Key('door-Aston Martin')));
+    expect(door.width, closeTo(viewportWidth - Gap.l * 2, 0.01));
+    expect(door.height, 180);
+    expect(find.text('Aston Martin'), findsOneWidget);
+  });
+
+  testWidgets('one search bar opens the index when tapped', (tester) async {
+    final auth = AuthService.inMemory();
+    await tester.pumpWidget(
+      AppScope(
+        state: AppState(auth),
+        child: const MaterialApp(home: Shell()),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 1600));
+    await tester.tap(find.byKey(const Key('tab-Collection')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+
+    // The field and its magnifier are one control, not a field plus a button.
+    final searchBar = find.byKey(const Key('index-open'));
+    expect(searchBar, findsOneWidget);
+    final magnifier = tester.widget<RIcon>(
+      find.descendant(of: searchBar, matching: find.byType(RIcon)),
+    );
+    expect(magnifier.type, RIconType.search);
+
+    await tester.tap(searchBar);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.byKey(const Key('index-room')), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byKey(const Key('index-search'))).autofocus,
+      isTrue,
+    );
+  });
+
+  testWidgets('the index mirrors the vestibule order with one private label', (
+    tester,
+  ) async {
+    final auth = AuthService.inMemory(privateAccess: true);
+    await tester.pumpWidget(
+      AppScope(
+        state: AppState(auth),
+        child: const MaterialApp(home: Shell()),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 1600));
+    await tester.tap(find.byKey(const Key('tab-Collection')));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.byKey(const Key('index-open')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    final aston = find.byKey(const Key('index-marque-aston-martin'));
+    expect(aston, findsOneWidget);
+    expect(
+      find.descendant(of: aston, matching: find.text('Aston Martin')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: aston,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Image &&
+              widget.image is AssetImage &&
+              (widget.image as AssetImage).assetName ==
+                  marques
+                      .firstWhere((marque) => marque.slug == 'aston-martin')
+                      .logo,
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('SUPERCARS'), findsNothing);
+    expect(find.text('HYPERCARS'), findsNothing);
+
+    await tester.dragUntilVisible(
+      find.text('PRIVATE'),
+      find.byKey(const Key('index-list')),
+      const Offset(0, -240),
+    );
+    expect(find.text('PRIVATE'), findsOneWidget);
+    await tester.dragUntilVisible(
+      find.byKey(const Key('index-marque-zenvo')),
+      find.byKey(const Key('index-list')),
+      const Offset(0, -240),
+    );
+    expect(find.byKey(const Key('index-marque-zenvo')), findsOneWidget);
+  });
+
+  testWidgets('the index keeps the private landing out of a public search', (
     tester,
   ) async {
     final auth = AuthService.inMemory();
@@ -299,26 +599,41 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1600));
     await tester.tap(find.byKey(const Key('tab-Collection')));
     await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.byKey(const Key('index-open')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
 
-    await enterDoor(tester, 'McLaren');
+    expect(find.byKey(const Key('index-marque-zenvo')), findsNothing);
+    expect(find.textContaining('Boutique'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'Zenvo');
+    await tester.pump();
+    expect(find.byKey(const Key('index-marque-zenvo')), findsNothing);
+    expect(
+      find.text('Nothing on these walls matches that search.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a crest-only marque waits without borrowing a photograph', (
+    tester,
+  ) async {
+    final czinger = marques.firstWhere((marque) => marque.slug == 'czinger');
+    expect(czinger.hasWorks, isFalse);
+
+    await tester.pumpWidget(MaterialApp(home: MarqueScreen(marque: czinger)));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.byKey(const Key('room-mclaren')), findsOneWidget);
-    expect(marqueAsset(tester, 'mclaren-logo-2018.png'), isTrue);
-    expect(
-      find.text('The archive for this marque is in preparation.'),
-      findsOneWidget,
-    );
-    expect(find.text('12Cilindri'), findsNothing);
+    expect(find.byKey(const Key('room-czinger')), findsOneWidget);
+    expect(marqueAsset(tester, 'czinger-logo-2019.png'), isTrue);
+    expect(find.text(czinger.line), findsOneWidget);
     expect(find.byKey(const Key('viewing-room')), findsNothing);
     expect(find.text('Price'), findsNothing);
   });
 
-  testWidgets('the boutique doors open here; access is a backend decision', (
-    tester,
-  ) async {
-    final auth = AuthService.inMemory();
+  testWidgets('an invited account opens the private boutique', (tester) async {
+    final auth = AuthService.inMemory(privateAccess: true);
     await tester.pumpWidget(
       AppScope(
         state: AppState(auth),
@@ -328,6 +643,17 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1600));
     await tester.tap(find.byKey(const Key('tab-Collection')));
     await tester.pump(const Duration(milliseconds: 600));
+
+    await tester.dragUntilVisible(
+      find.byKey(const Key('boutique-section')),
+      find.byKey(const Key('vestibule')),
+      const Offset(0, -240),
+    );
+    expect(find.byKey(const Key('boutique-section')), findsOneWidget);
+    expect(find.text('PRIVATE'), findsOneWidget);
+    expect(find.text('THE PRIVATE COLLECTION'), findsNothing);
+    expect(find.text('BOUTIQUE'), findsNothing);
+    expect(find.text('VIP ENTRANCE'), findsNothing);
 
     await enterDoor(tester, 'Zenvo');
     await tester.pump();
@@ -370,6 +696,23 @@ void main() {
     }
   });
 
+  test('every marque records its home country', () {
+    expect(marques, hasLength(17));
+    for (final marque in marques) {
+      expect(marque.country, isNotEmpty, reason: marque.name);
+    }
+
+    final bySlug = {for (final marque in marques) marque.slug: marque.country};
+    expect(bySlug['ferrari'], 'Italy');
+    expect(bySlug['porsche'], 'Germany');
+    expect(bySlug['mclaren'], 'United Kingdom');
+    expect(bySlug['bugatti'], 'France');
+    expect(bySlug['koenigsegg'], 'Sweden');
+    expect(bySlug['rimac'], 'Croatia');
+    expect(bySlug['czinger'], 'United States');
+    expect(bySlug['zenvo'], 'Denmark');
+  });
+
   testWidgets('splash wordmark stays inside a narrow viewport', (tester) async {
     const width = 240.0;
     await tester.binding.setSurfaceSize(const Size(width, 480));
@@ -383,9 +726,7 @@ void main() {
     expect(wordmark.right, lessThanOrEqualTo(width));
   });
 
-  testWidgets('home reads as an automobile gallery, not a pitch', (
-    tester,
-  ) async {
+  testWidgets('home closes on an editorial desk, not a pitch', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
     // Continuous motion is intentional; advance it rather than settling it.
     await tester.pump(const Duration(milliseconds: 1600));
@@ -464,98 +805,47 @@ void main() {
     );
 
     await tester.scrollUntilVisible(
-      find.byKey(const Key('gallery-threshold')),
-      400,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(find.byKey(const Key('gallery-threshold')), findsOneWidget);
-
-    await tester.scrollUntilVisible(
-      find.text('12Cilindri'),
+      find.byKey(const Key('home-desk')),
       400,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pump(const Duration(milliseconds: 300));
-    // A gallery, not a market: no heading, no marque, no colour, no CTA.
+
+    // Home closes on a photograph-led editorial desk: one lead and three
+    // briefs, with no numbered slots and no placeholder copy.
+    expect(find.byKey(const Key('home-desk')), findsOneWidget);
+    expect(find.text('The Raveno Desk'), findsOneWidget);
+    expect(find.text('ARRIVALS'), findsNothing);
+    expect(find.text('FORTHCOMING'), findsNothing);
+    expect(find.text('MARKET NOTES'), findsNothing);
+    expect(find.text('JOURNAL'), findsNothing);
+    expect(find.text('Autocar'), findsNothing);
+    expect(find.textContaining('Autocar'), findsNothing);
+    expect(find.text('McLaren'), findsOneWidget);
+    expect(find.text('Jaguar'), findsOneWidget);
+    expect(find.text('Porsche'), findsOneWidget);
+    expect(find.text('Ferrari'), findsOneWidget);
+    expect(find.byKey(const Key('desk-lead')), findsOneWidget);
+    expect(find.byKey(const Key('desk-brief-0')), findsOneWidget);
+    expect(find.byKey(const Key('desk-brief-1')), findsOneWidget);
+    expect(find.byKey(const Key('desk-brief-2')), findsOneWidget);
+    expect(find.text('A lighter hybrid successor takes shape'), findsOneWidget);
+    expect(
+      find.text('The Type 02 points to an electric grand tourer'),
+      findsOneWidget,
+    );
+    expect(find.text('2 December 2026'), findsWidgets);
+    expect(find.text('01'), findsNothing);
+    expect(find.text('02'), findsNothing);
+    expect(find.text('03'), findsNothing);
+    expect(find.textContaining('first dispatch'), findsNothing);
+    expect(hasAsset('assets/collections/mclaren.jpg'), isTrue);
+
+    // No invented story, model, price or market figure fills the page.
     expect(find.text('The automobiles'), findsNothing);
     expect(find.text('THE LEDGER'), findsNothing);
-    expect(find.text('12Cilindri'), findsOneWidget);
-    expect(find.text('296 GTS'), findsOneWidget);
-    expect(find.text('Daytona SP3'), findsOneWidget);
-    expect(find.text('SF90 Stradale'), findsOneWidget);
-    expect(find.text('2024'), findsOneWidget);
-    expect(find.text('2022'), findsNWidgets(2));
-    expect(find.text('2019'), findsOneWidget);
-
-    // The four exact stills from the owner's Ferrari archive are the only
-    // images on the wall; no inventory data is invented for this prototype.
-    expect(
-      hasAsset(
-        'assets/cars/Ferrari/Ferrari 12cilindri/imgs/ferrari-12cilindri-interior-cockpit-desk.png',
-      ),
-      isTrue,
-    );
-    expect(
-      hasAsset(
-        'assets/cars/Ferrari/Ferrari 296 GTS/imgs/ferrari-296-gts-intro-mob.jpeg',
-      ),
-      isTrue,
-    );
-    expect(
-      hasAsset(
-        'assets/cars/Ferrari/Ferrari Daytona SP3/imgs/ferrari-daytona-sp3-design-focus-1.jpeg',
-      ),
-      isTrue,
-    );
-    expect(
-      hasAsset(
-        'assets/cars/Ferrari/Ferrari SF90 Stradale/imgs/5ceb99a880b248729778dd84-m-01-intro.jpeg',
-      ),
-      isTrue,
-    );
-
-    // Wall-card type: neutral sans, 15/12, regular weight, no italic curves,
-    // no retail tracking. The register hands over through a dark threshold.
-    final model = tester.widget<Text>(find.text('12Cilindri'));
-    expect(model.style?.fontFamily, 'Inter');
-    expect(model.style?.fontSize, 15);
-    expect(model.style?.fontWeight, FontWeight.w500);
-    expect(model.style?.fontStyle, isNot(FontStyle.italic));
-    final year = tester.widget<Text>(find.text('2024'));
-    expect(year.style?.fontFamily, 'Inter');
-    expect(year.style?.fontSize, 12);
-    expect(year.style?.letterSpacing, isNull);
-
-    // Twelve pixels of wall between works. The label coordinate is identical
-    // on every wall, while each photograph is hung differently.
-    for (final index in [1, 3, 5]) {
-      final gap = tester.widget<SizedBox>(
-        find.byKey(Key('exhibit-gap-$index')),
-      );
-      expect(gap.height, Gap.m);
-    }
-
-    const names = ['12Cilindri', '296 GTS', 'Daytona SP3', 'SF90 Stradale'];
-    final hangings = <Size>[];
-    for (final name in names) {
-      final frame = find.ancestor(
-        of: find.byKey(Key('exhibit-label-$name')),
-        matching: find.byWidgetPredicate(
-          (widget) => widget is SizedBox && widget.height == 520,
-        ),
-      );
-      expect(frame, findsOneWidget);
-      final wall = tester.getRect(frame);
-      final label = tester.getRect(find.byKey(Key('exhibit-label-$name')));
-      expect(label.right, closeTo(wall.right - Gap.gutter, 0.5));
-      expect(wall.bottom - label.bottom, closeTo(Gap.xxl, 0.5));
-      hangings.add(tester.getRect(find.byKey(Key('exhibit-image-$name'))).size);
-    }
-    expect(hangings.toSet().length, 4);
-
+    expect(find.text('12Cilindri'), findsNothing);
     expect(find.text('GT Silver Metallic'), findsNothing);
-    expect(find.text('Porsche'), findsNothing);
     expect(find.text('A private automotive society.'), findsNothing);
     expect(find.text('Request Private Viewing'), findsNothing);
     expect(find.text('SUPERCAR'), findsNothing);
